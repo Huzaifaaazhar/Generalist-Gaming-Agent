@@ -6,7 +6,8 @@ Work toward the Kaggle code competition
 - `NOTES.md`: decisions, measurements, open questions
 - `RESEARCH.md`: Phase 0 findings about the harness
 - `MODELS.md`: every model and dataset used, with license
-- `scripts/fetch_data.sh`: downloads the competition data into `data/` (not committed)
-- `agents/`: baseline agents
+- `notebooks/phase0_recon.ipynb`: Phase 0 recon notebook, run on Kaggle (import, attach the
+  competition data, GPU + Internet on, Run All, download `phase0_report.zip`)
+- `scripts/build_phase0_notebook.py`: regenerates that notebook
 
 Competition data is never committed.

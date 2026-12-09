@@ -17,14 +17,16 @@ Running log of decisions, measurements and open questions.
 Kaggle CLI 2.x sends `Authorization: Bearer <KAGGLE_API_TOKEN>` to `https://api.kaggle.com/v1/...`
 (see `kagglesdk/kaggle_http_client.py`).
 
-### Status
-- 0a: done for this container. No GPU here, so 0e (VLM latency) is blocked until a GPU is chosen.
-- 0b–0d: blocked on a Kaggle API token. `scripts/fetch_data.sh` is ready to run once it exists.
-- Stub and random agents written in `agents/` but UNVERIFIED against `gga/protocol.py`.
+### Decision: everything runs free on Kaggle
+No Kaggle API token and no paid hardware. All data access, baseline runs and GPU work happen
+inside Kaggle notebooks; results come back as a zip the owner attaches to the chat.
+The dev container is only for writing code and notebooks.
 
-### GPU options (decision pending from owner)
-- Kaggle GPU quota: free, limited weekly hours; the scored runtime has an RTX Pro 6000 (96 GB).
-- Rented GPU with ≥48 GB: roughly $1–3/hour depending on provider and card.
+### Status
+- 0a: dev container checked (above). Kaggle's GPU is measured by the notebook.
+- 0b–0e: packed into `notebooks/phase0_recon.ipynb` (built by `scripts/build_phase0_notebook.py`).
+  Tested end to end here against a fake harness (fake `gga/` package, 3 s games): all parts run,
+  the report zip is produced, and the no-GPU path skips Part 5 cleanly. Not yet run on Kaggle.
 
 ### Open questions
 See RESEARCH.md; all six are unanswered until the data is downloaded.

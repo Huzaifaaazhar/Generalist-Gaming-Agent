@@ -1,0 +1,11 @@
+# Competition data is downloaded locally and never committed (competition rules).
+data/
+*.zip
+logs/
+runs/
+__pycache__/
+*.pyc
+.venv/
+# Never commit credentials
+kaggle.json
+.env

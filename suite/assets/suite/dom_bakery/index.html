@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>dom_bakery</title>
+<style>body{font-family:Georgia,serif;background:#f6efe3;color:#3b2a1a;margin:0;padding:24px}
+button{font-size:18px;padding:10px 16px;margin:6px;border-radius:8px;border:2px solid #7a5230;background:#fff6e8;cursor:pointer}
+button:disabled{opacity:.35}#log{font-size:14px;color:#7a5230;height:60px;overflow:hidden}
+.shop{display:flex;flex-wrap:wrap;max-width:700px}h1{margin:4px 0}</style></head><body>
+<h1>Little Bakery</h1><div id="stats"></div>
+<button id="bake">Bake a loaf</button>
+<h3>Shop</h3><div class="shop" id="shop"></div><div id="log"></div>
+<script>
+const st = {loaves: 0, total: 0, perClick: 1, perSec: 0, started: false};
+const items = [
+  {id: 'oven', label: 'Bigger oven (+1 per bake)', cost: 10, grow: 1.6, f: () => st.perClick += 1},
+  {id: 'helper', label: 'Hire helper (+1 per second)', cost: 25, grow: 1.5, f: () => st.perSec += 1},
+  {id: 'mixer', label: 'Mixer (+3 per bake)', cost: 120, grow: 1.7, f: () => st.perClick += 3},
+  {id: 'shop2', label: 'Second shop (+8 per second)', cost: 400, grow: 1.6, f: () => st.perSec += 8},
+];
+const shop = document.getElementById('shop');
+for (const it of items) { const b = document.createElement('button'); b.id = it.id; shop.appendChild(b);
+  b.onclick = () => { if (st.loaves >= it.cost) { st.loaves -= it.cost; it.cost = Math.ceil(it.cost * it.grow); it.f(); log('Bought ' + it.label); } }; }
+document.getElementById('bake').onclick = () => { st.started = true; st.loaves += st.perClick; st.total += st.perClick; };
+function log(s) { const l = document.getElementById('log'); l.textContent = s + '\n' + l.textContent; }
+function render() {
+  document.getElementById('stats').textContent = `Loaves: ${Math.floor(st.loaves)}   (sold so far: ${Math.floor(st.total)})   per bake: ${st.perClick}   per second: ${st.perSec}`;
+  for (const it of items) { const b = document.getElementById(it.id); b.textContent = `${it.label} - ${it.cost}`;
+    b.disabled = st.loaves < it.cost; b.style.display = st.total >= it.cost * 0.5 || !b.disabled ? '' : 'none'; }
+}
+let last = performance.now();
+(function tick(now) { const dt = Math.min(0.2, (now - last) / 1000); last = now;
+  st.loaves += st.perSec * dt; st.total += st.perSec * dt; render(); requestAnimationFrame(tick); })(last);
+globalThis.__ggaGroundTruthRead = () => ({state: st.started ? 'playing' : 'menu', value: Math.floor(st.total)});
+</script></body></html>

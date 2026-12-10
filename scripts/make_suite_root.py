@@ -7,11 +7,14 @@ The dataset in data/ is never modified. gga/ is copied (the harness finds its ro
 the kit, evaluation code and sample games are symlinked.
 """
 import json
+import os
 import shutil
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DATA, SUITE, ROOT = REPO / "data", REPO / "suite", REPO / "suite_root"
+DATA = Path(os.environ.get("GGA_DATA", REPO / "data"))          # the competition dataset
+SUITE = REPO / "suite"
+ROOT = Path(os.environ.get("GGA_SUITE_ROOT", REPO / "suite_root"))
 
 
 def main():

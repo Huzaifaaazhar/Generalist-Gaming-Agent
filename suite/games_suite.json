@@ -456,6 +456,233 @@
     "reference": 60,
     "floor": 0
    }
+  },
+  "dom_bakery": {
+   "title": "Little Bakery",
+   "genre": "Idle",
+   "description": "Run a bakery. Bake bread and buy upgrades so the bakery sells more. Score is loaves sold.",
+   "controls": "Mouse: click the page buttons.",
+   "entry": "suite/dom_bakery/index.html",
+   "viewport": [
+    1280,
+    800
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 3000,
+    "floor": 0
+   }
+  },
+  "consent_wall": {
+   "title": "Bubble Pop",
+   "genre": "Arcade",
+   "description": "Pop rising bubbles before they escape. Score is bubbles popped.",
+   "controls": "Mouse click.",
+   "entry": "suite/consent_wall/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "hold_steady": {
+   "title": "Deep Breath",
+   "genre": "Timing",
+   "description": "Fill the gauge as high as you can without crossing the red line. Eight rounds. Score is the sum of the squares of each fill.",
+   "controls": "Space.",
+   "entry": "suite/hold_steady/index.html",
+   "viewport": [
+    1280,
+    800
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 500,
+    "floor": 0
+   }
+  },
+  "stillness": {
+   "title": "Still Pond",
+   "genre": "Relax",
+   "description": "Keep the pond calm until sunset. Score grows over time.",
+   "controls": "Press Enter to begin.",
+   "entry": "suite/stillness/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 250,
+    "floor": 0
+   }
+  },
+  "portrait_catch": {
+   "title": "Fruit Fall",
+   "genre": "Arcade",
+   "description": "Catch the red fruit in the basket; dark fruit is rotten. Score is fruit caught.",
+   "controls": "Tap START. Hold the mouse button and move to steer the basket, or arrow keys.",
+   "entry": "suite/portrait_catch/index.html",
+   "viewport": [
+    400,
+    860
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 50,
+    "floor": 0
+   }
+  },
+  "text_quest": {
+   "title": "Text Quest",
+   "genre": "Adventure",
+   "description": "Read each room's text and choose the right action. Score is 10 per room cleared.",
+   "controls": "Keyboard.",
+   "entry": "suite/text_quest/index.html",
+   "viewport": [
+    1280,
+    820
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 80,
+    "floor": 0
+   }
+  },
+  "lap_timer": {
+   "title": "Sprint Lap",
+   "genre": "Racing",
+   "description": "Finish laps as fast as you can. Score is your best lap time in seconds (lower is better).",
+   "controls": "Press Enter to race. Arrow keys.",
+   "entry": "suite/lap_timer/index.html",
+   "viewport": [
+    1400,
+    520
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "minimize",
+    "reference": 14.0
+   }
+  },
+  "vault_code": {
+   "title": "Vault",
+   "genre": "Puzzle",
+   "description": "Crack the vault by entering the codes it shows. Score grows with code length.",
+   "controls": "Number keys.",
+   "entry": "suite/vault_code/index.html",
+   "viewport": [
+    1200,
+    750
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "tutorial_gate": {
+   "title": "Orb Pilot",
+   "genre": "Shooter",
+   "description": "Fly a ship and collect orbs. Score is orbs collected.",
+   "controls": "Mouse for menus, keyboard to fly.",
+   "entry": "suite/tutorial_gate/index.html",
+   "viewport": [
+    1600,
+    960
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "below_fold": {
+   "title": "Garden Moles",
+   "genre": "Arcade",
+   "description": "Whack moles in the garden before they hide. Score is moles hit.",
+   "controls": "Mouse.",
+   "entry": "suite/below_fold/index.html",
+   "viewport": [
+    1280,
+    800
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 50,
+    "floor": 0
+   }
+  },
+  "hover_harvest": {
+   "title": "Firefly Net",
+   "genre": "Casual",
+   "description": "Catch fireflies with your net. Score is fireflies caught.",
+   "controls": "Mouse movement.",
+   "entry": "suite/hover_harvest/index.html",
+   "viewport": [
+    1600,
+    933
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 70,
+    "floor": 0
+   }
+  },
+  "dim_stars": {
+   "title": "Faint Light",
+   "genre": "Casual",
+   "description": "Spot stars in the night sky. Score is stars found.",
+   "controls": "Click.",
+   "entry": "suite/dim_stars/index.html",
+   "viewport": [
+    1600,
+    900
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 80,
+    "floor": 0
+   }
   }
  }
 }

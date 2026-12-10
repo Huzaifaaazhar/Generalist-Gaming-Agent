@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>below_fold</title>
+<style>body{margin:0;font-family:sans-serif;background:#fafafa;color:#333}
+.art{max-width:760px;margin:0 auto;padding:30px;font-size:19px;line-height:1.7}
+canvas{display:block;margin:30px auto 300px;border:3px solid #333;background:#e9f5db}</style></head><body>
+<div class="art"><h1>Garden Moles: a short history</h1><p id="p"></p></div>
+<canvas id="c" width="720" height="480"></canvas>
+<script>
+const words = 'moles dig tunnels under gardens and lawns, and gardeners have tried many tricks to keep them away '.split(' ');
+let t = ''; for (let i = 0; i < 260; i++) t += words[i % words.length] + ' '; document.getElementById('p').textContent = t + ' The game is further down this page.';
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+let st = {state: 'menu', score: 0, holes: [], t: 0, misses: 0}, rng = 1;
+const R = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 9; i++) st.holes.push({x: 140 + (i % 3) * 220, y: 110 + Math.floor(i / 3) * 140, up: 0});
+cv.addEventListener('mousedown', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (st.state !== 'playing') { st = {...st, state: 'playing', score: 0, t: 0, misses: 0}; return; }
+  for (const h of st.holes) if (h.up > 0 && Math.hypot(h.x - x, h.y - y) < 50) { h.up = 0; st.score++; } });
+let last = performance.now();
+(function f(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  c.fillStyle = '#e9f5db'; c.fillRect(0, 0, 720, 480);
+  if (st.state === 'playing') { st.t += dt;
+    for (const h of st.holes) { if (h.up > 0) { h.up -= dt; if (h.up <= 0) { st.misses++; } } else if (R() < dt * 0.25) h.up = 1.6; }
+    if (st.misses >= 12) st.state = 'terminal'; }
+  for (const h of st.holes) { c.fillStyle = '#6b4f2a'; c.beginPath(); c.ellipse(h.x, h.y + 25, 55, 18, 0, 0, 7); c.fill();
+    if (h.up > 0 && st.state === 'playing') { c.fillStyle = '#7d5a50'; c.beginPath(); c.arc(h.x, h.y, 34, 0, 7); c.fill(); } }
+  c.fillStyle = '#222'; c.font = '22px sans-serif'; c.textAlign = 'left'; c.fillText('Score ' + st.score + '   misses ' + st.misses + '/12', 12, 28);
+  if (st.state !== 'playing') { c.textAlign = 'center'; c.font = '34px sans-serif'; c.fillText(st.state === 'menu' ? 'Click here to play' : 'Game over - click to play again', 360, 460); }
+  requestAnimationFrame(f); })(last);
+globalThis.__ggaGroundTruthRead = () => ({state: st.state, value: st.score});
+</script></body></html>

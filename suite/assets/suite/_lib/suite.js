@@ -38,10 +38,11 @@
     S.st = st;
 
     // ---- score hook
-    globalThis.__ggaGroundTruthRead = () => ({
-      state: st.state === 'play' ? 'playing' : st.state === 'over' ? 'terminal' : 'menu',
-      value: Number(st.score) || 0,
-    });
+    globalThis.__ggaGroundTruthRead = () => {
+      const r = { state: st.state === 'play' ? 'playing' : st.state === 'over' ? 'terminal' : 'menu',
+                  value: Number(st.score) || 0 };
+      return game.read ? Object.assign(r, game.read(st)) : r;   // e.g. lap times: {value, best_value, best_aggregation:'min'}
+    };
 
     // ---- input (keys by e.key, lower-cased for single characters; codes kept too)
     const keyName = e => (e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key) || e.code;

@@ -110,7 +110,28 @@ writes `/kaggle/working/agent.py` as `from __main__ import Agent` and calls `GGA
 - Per HARD RULE 1, sample-game solvers are not part of our plan; they do not transfer to the private set.
 
 ## Baseline runs (0d)
-Filled in from `logs/` after `scripts/phase0_baselines.sh` finishes.
+Command: `scripts/phase0_baselines.sh` (this container: 4 CPUs, no GPU, SwiftShader rendering), 1 minute per game.
+Table: `python scripts/summarize_runs.py` (copy in `logs/phase0_baselines_table.md`). Local runs are unscored
+(score readers are withheld), so this checks timing and behaviour, not points.
+
+| Agent | Game | Steps | Wall s for 60 game s | Render speed | Load s | Lag frames |
+| --- | --- | --- | --- | --- | --- | --- |
+| idle | asteroid_capitalist / blarglike / cavebots / off_line | 299 each | 139 / 189 / 120 / 60 | 0.43 / 0.32 / 0.50 / 1.0 | 16-33 | 4 |
+| random | same 4 | 299 each | 134 / 200 / 133 / 60 | 0.45 / 0.30 / 0.45 / 1.0 | 16-25 | 4 |
+| organizers' sample | same 4 | 299 each | 146 / 189 / 138 / 60 | 0.41 / 0.32 / 0.43 / 1.0 | 16-24 | 4 |
+| slow, sleeps 0.7 s per call | off_line | 75 | 60 | 1.0 | 15.6 | 16 |
+| slow, sleeps 3 s per call | off_line | 19 | 60 | 1.0 | 15.6 | 64 |
+
+What this shows:
+* The game never waits for the agent. A 0.7 s reply costs 16 frames (0.8 s) of lag and cuts decisions from
+  299 to 75 a minute; a 3 s reply leaves 19 decisions a minute. A slow model must therefore run in the
+  background while a fast layer keeps replying (the design of `agent/agent.py`).
+* This container's CPU renderer runs three of the four sample games at 0.3-0.5x speed; the harness slows
+  the clock instead of skipping frames, so local wall times are longer but game time is the same. On the
+  Kaggle RTX Pro 6000 machine all four run at 1.0x (table below).
+* The idle agent never leaves the title screens (final frames in `data/runs/`): every game needs a correct
+  first input (click Play, any key, PLAY, Space), so getting a game started is the first general skill.
+* The organizers' sample agent (hold Right) dies within seconds in Off Line.
 
 ## Kaggle machine and render speed (0a, 0e)
 Private notebook `huzaifaazhar05/gga-phase0-gpu` (source `kaggle/phase0_gpu/`, full output in

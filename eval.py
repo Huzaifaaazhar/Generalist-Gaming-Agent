@@ -3,7 +3,7 @@
     python eval.py --agent agents/random_agent.py --suite suite_train --minutes 2 --seeds 1 --parallel 3
     python eval.py --compare evals/A.json evals/B.json
 
---suite: suite_train | suite_holdout | suite (both) | sample (the 4 dataset games: unscored locally) |
+--suite: suite_train | suite_holdout | suite_edge | suite (all three) | sample (the 4 dataset games: unscored locally) |
 a comma-separated list of game ids. Each (game, seed) runs `python -m gga.runner --game ...` in suite_root/
 as its own process, so one crash never takes others down. Scores are the harness's own normalized best
 (0..1, reference from suite/games_suite.json). Prints a table and writes evals/<stamp>_<agent>.json.
@@ -21,7 +21,8 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
-ROOT = REPO / "suite_root"
+ROOT = Path(os.environ.get("GGA_SUITE_ROOT", REPO / "suite_root"))
+EVALS = Path(os.environ.get("GGA_EVALS", REPO / "evals"))
 SAMPLE = ["asteroid_capitalist", "blarglike", "cavebots", "off_line"]
 
 
@@ -29,7 +30,7 @@ def select(suite: str) -> list[str]:
     games = json.loads((ROOT / "games.json").read_text())["games"]
     if suite == "sample":
         return SAMPLE
-    if suite in ("suite_train", "suite_holdout"):
+    if suite in ("suite_train", "suite_holdout", "suite_edge"):
         return sorted(g for g, r in games.items() if r.get("split") == suite)
     if suite == "suite":
         return sorted(g for g, r in games.items() if r.get("self_scored"))
@@ -129,9 +130,9 @@ def main() -> None:
     agent = str(Path(args.agent).resolve()) if args.agent.endswith(".py") else args.agent
     label = args.label or Path(args.agent).stem
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    outdir = REPO / "evals" / f"{stamp}_{label}"
+    outdir = EVALS / f"{stamp}_{label}"
     env = dict(os.environ, GGA_HEADLESS=os.environ.get("GGA_HEADLESS", "1"))
-    env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(REPO / "data" / "kit" / "browsers"))
+    env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / "kit" / "browsers"))
     jobs = [(g, s) for s in range(args.seeds) for g in select(args.suite)]
     print(f"{len(jobs)} episodes, {args.parallel} at a time, {args.minutes} min each -> {outdir}", flush=True)
     res = []
@@ -148,8 +149,8 @@ def main() -> None:
                   f"wall={r.get('wall_s')}s", flush=True)
     summary = {"agent": label, "agent_path": agent, "suite": args.suite, "minutes": args.minutes,
                "seeds": args.seeds, "mean_score": mean_score(res), "results": sorted(res, key=lambda r: (r["game"], r["seed"]))}
-    (REPO / "evals").mkdir(exist_ok=True)
-    out = REPO / "evals" / f"{stamp}_{label}.json"
+    EVALS.mkdir(parents=True, exist_ok=True)
+    out = EVALS / f"{stamp}_{label}.json"
     out.write_text(json.dumps(summary, indent=1))
     print("\n" + table(res))
     print(f"\nmean score over games: {summary['mean_score']}\nsaved {out}")

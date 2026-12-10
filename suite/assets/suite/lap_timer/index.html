@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>lap_timer</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const LEN = 3000, ZONES = [[600, 800], [1400, 1650], [2300, 2500]];
+Suite.run({ title: 'SPRINT LAP', width: 1100, height: 400, bg: '#222', startHint: 'Press Enter to race',
+  read(s) { const v = s.best || 999; return {value: v, best_value: v, best_aggregation: 'min'}; },
+  reset(s) { s.x = 0; s.v = 0; s.lt = 0; s.best = s.best || 0; s.crash = 0; s.laps = 0; },
+  update(s, dt) {
+    s.lt += dt;
+    if (s.crash > 0) { s.crash -= dt; s.v = 0; return; }
+    if (s.key('ArrowRight') || s.key('d')) s.v += 260 * dt; else s.v -= 200 * dt;
+    if (s.key('ArrowLeft') || s.key('a') || s.key(' ')) s.v -= 500 * dt;
+    s.v = Math.max(0, Math.min(520, s.v)); s.x += s.v * dt;
+    const inZone = ZONES.some(z => s.x > z[0] && s.x < z[1]);
+    if (inZone && s.v > 220) { s.crash = 1.5; s.x -= 60; }
+    if (s.x >= LEN) { s.laps++; if (!s.best || s.lt < s.best) s.best = +s.lt.toFixed(2); s.x = 0; s.lt = 0; }
+    s.score = s.best;
+  },
+  hud: false,
+  draw(s) { const c = s.ctx; c.fillStyle = '#222'; c.fillRect(0, 0, 1100, 400);
+    const sc = 1000 / LEN; c.fillStyle = '#444'; c.fillRect(50, 180, 1000, 40);
+    for (const z of ZONES) { c.fillStyle = '#a33'; c.fillRect(50 + z[0] * sc, 180, (z[1] - z[0]) * sc, 40); }
+    c.fillStyle = s.crash > 0 ? '#f80' : '#4cf'; c.fillRect(50 + s.x * sc - 8, 170, 16, 60);
+    s.text('Lap time ' + s.lt.toFixed(1) + ' s   Best ' + (s.best ? s.best + ' s' : '-') + '   Speed ' + Math.round(s.v), 550, 60, 26, '#fff');
+    s.text('Slow down in red zones (speed under 220)', 550, 320, 18, '#aaa'); }
+});
+</script></body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>tutorial_gate</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const PAGES = ['Welcome, pilot! Steer with W and S.', 'Collect the green orbs. Avoid the purple ones.', 'Ready? Answer one question to launch.'];
+Suite.run({ title: 'ORB PILOT', width: 1000, height: 600, bg: '#10002b',
+  menu(s) { const c = s.ctx; c.fillStyle = '#10002b'; c.fillRect(0, 0, 1000, 600);
+    s.page = s.page || 0;
+    if (s.page < 3) { s.text(PAGES[s.page], 500, 250, 30, '#e0aaff');
+      s.text('page ' + (s.page + 1) + '/3', 500, 330, 18, '#9d4edd');
+      if (s.button('Next >', 880, 540, 100, 40, '#5a189a') || s.pressed.includes('ArrowRight')) s.page++; }
+    else { s.text('Which orbs should you collect?', 500, 200, 32, '#fff');
+      if (s.button('Purple', 250, 320, 200, 70, '#7b2cbf')) s.page = 0;
+      if (s.button('Green', 550, 320, 200, 70, '#2d6a4f')) { s.page = 0; s.start(); } } },
+  reset(s) { s.y = 300; s.o = []; s.sp = 0; s.hp = 3; },
+  update(s, dt) { if (s.key('w') || s.key('ArrowUp')) s.y -= 300 * dt; if (s.key('s') || s.key('ArrowDown')) s.y += 300 * dt;
+    s.y = Math.max(30, Math.min(570, s.y)); s.sp -= dt;
+    if (s.sp <= 0) { s.o.push({x: 1020, y: 30 + s.rng() * 540, good: s.rng() < 0.55}); s.sp = 0.5; }
+    for (const o of s.o) o.x -= (250 + s.t * 3) * dt;
+    for (const o of s.o) if (Math.abs(o.x - 120) < 30 && Math.abs(o.y - s.y) < 30) { o.x = -99; if (o.good) s.score++; else { s.hp--; if (s.hp <= 0) s.over('Ship lost'); } }
+    s.o = s.o.filter(o => o.x > -50); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#10002b'; c.fillRect(0, 0, 1000, 600);
+    for (const o of s.o) { c.fillStyle = o.good ? '#52b788' : '#c77dff'; c.beginPath(); c.arc(o.x, o.y, 14, 0, 7); c.fill(); }
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(140, s.y); c.lineTo(100, s.y - 18); c.lineTo(100, s.y + 18); c.fill();
+    s.text('Hull ' + s.hp, 930, 25, 18, '#fff'); }
+});
+</script></body></html>

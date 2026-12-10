@@ -1,0 +1,58 @@
+{
+ "agent": "mockvlm",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "lane_dodger,click_targets",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.09832708333333348,
+ "results": [
+  {
+   "game": "click_targets",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 99.0,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.736,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.008,
+   "latency_p90_s": 0.013,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 3.0,
+   "tools": {
+    "click": 99,
+    "press_key": 3,
+    "sequence": 19,
+    "skip": 177,
+    "wait": 1
+   }
+  },
+  {
+   "game": "lane_dodger",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 82.2,
+   "status": "ok",
+   "score": 0.19665416666666696,
+   "raw_best": 58.99625000000009,
+   "steps": 299,
+   "speed": 0.926,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.008,
+   "latency_p90_s": 0.013,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "click": 8,
+    "press_key": 10,
+    "sequence": 73,
+    "skip": 207,
+    "wait": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>dim_stars</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'FAINT LIGHT', width: 1280, height: 720, bg: '#05060a',
+  reset(s) { s.st = []; s.m = []; s.sp = 0; s.ms = 2; s.noise = []; for (let i = 0; i < 250; i++) s.noise.push([s.rng() * 1280, s.rng() * 720, s.rng()]); },
+  update(s, dt) { s.sp -= dt; s.ms -= dt;
+    if (s.sp <= 0) { s.st.push({x: 60 + s.rng() * 1160, y: 60 + s.rng() * 600, life: 5}); s.sp = 1.0; }
+    if (s.ms <= 0) { s.m.push({x: -40, y: 100 + s.rng() * 500, v: 300 + s.rng() * 200}); s.ms = 2.5; }
+    for (const p of s.clicks) {
+      const mi = s.m.findIndex(m => Math.hypot(m.x - p.x, m.y - p.y) < 50); if (mi >= 0) { s.score = Math.max(0, s.score - 3); s.m.splice(mi, 1); continue; }
+      const i = s.st.findIndex(t => Math.hypot(t.x - p.x, t.y - p.y) < 22); if (i >= 0) { s.st.splice(i, 1); s.score += 1; } }
+    for (const t of s.st) t.life -= dt; for (const m of s.m) m.x += m.v * dt;
+    s.st = s.st.filter(t => t.life > 0); s.m = s.m.filter(m => m.x < 1330);
+    if (s.t > 110) s.over('Dawn'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#05060a'; c.fillRect(0, 0, 1280, 720);
+    for (const n of s.noise) { c.fillStyle = `rgba(200,200,255,${0.05 + 0.1 * n[2]})`; c.fillRect(n[0], n[1], 2, 2); }
+    for (const t of s.st) { c.fillStyle = `rgba(190,200,255,${0.25 + 0.1 * Math.sin(t.life * 4)})`; c.beginPath(); c.arc(t.x, t.y, 9, 0, 7); c.fill(); }
+    for (const m of s.m) { c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(m.x, m.y, 26, 0, 7); c.fill(); }
+    s.text(Math.max(0, Math.ceil(110 - s.t)) + ' s to dawn', 1180, 25, 16, '#556'); }
+});
+</script></body></html>

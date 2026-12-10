@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>vault_code</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'VAULT', width: 900, height: 560, bg: '#1b1b1b',
+  reset(s) { s.len = 3; s.newCode(); s.fails = 0; },
+  update(s, dt) { s.show -= dt;
+    for (const k of s.typed) { if (!/[0-9]/.test(k)) continue; s.inp += k;
+      if (!s.code.startsWith(s.inp)) { s.fails++; s.inp = ''; s.show = 2.5; if (s.fails >= 4) s.over('Alarm!'); }
+      else if (s.inp === s.code) { s.score += s.len; s.len = Math.min(9, s.len + 1); s.newCode(); } }
+    if (s.pressed.includes('Backspace')) s.inp = s.inp.slice(0, -1); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#1b1b1b'; c.fillRect(0, 0, 900, 560);
+    c.fillStyle = '#333'; c.fillRect(250, 150, 400, 120);
+    s.text(s.show > 0 ? s.code : '?'.repeat(s.len), 450, 210, 64, s.show > 0 ? '#7f7' : '#555');
+    s.text(s.inp + '_', 450, 360, 48, '#fff'); s.text('Alarms ' + s.fails + '/4', 800, 30, 18, '#f66'); }
+});
+Suite.st.newCode = function () { const s = Suite.st; s.code = ''; for (let i = 0; i < s.len; i++) s.code += Math.floor(s.rng() * 10); s.inp = ''; s.show = 3; };
+</script></body></html>

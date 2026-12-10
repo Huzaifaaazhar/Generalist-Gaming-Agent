@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hold_steady</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'DEEP BREATH', width: 800, height: 500, bg: '#2b2d42',
+  reset(s) { s.g = 0; s.rounds = 0; s.flash = ''; s.ft = 0; s.line = 0.9; },
+  update(s, dt) {
+    s.ft -= dt;
+    if (s.key(' ') || s.key('Space')) s.g += dt / 8;          // 8 s to fill
+    else if (s.g > 0) {                                          // released: bank it
+      const got = s.g >= s.line ? 0 : Math.round(100 * s.g * s.g);
+      s.score += got; s.flash = s.g >= s.line ? 'Burst! 0' : '+' + got; s.ft = 1.2; s.g = 0; s.rounds++;
+      s.line = 0.75 + s.rng() * 0.2;
+      if (s.rounds >= 8) s.over('Out of breath');
+    }
+    if (s.g >= s.line) { s.flash = 'Burst! 0'; s.ft = 1.2; s.g = 0; s.rounds++; s.line = 0.75 + s.rng() * 0.2; if (s.rounds >= 8) s.over('Out of breath'); }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 800, 500);
+    c.fillStyle = '#555'; c.fillRect(350, 60, 100, 380);
+    c.fillStyle = '#8ecae6'; c.fillRect(350, 440 - 380 * s.g, 100, 380 * s.g);
+    c.fillStyle = '#e63946'; c.fillRect(340, 440 - 380 * s.line - 3, 120, 6);
+    s.text('Round ' + Math.min(8, s.rounds + 1) + '/8', 650, 40, 22, '#fff');
+    if (s.ft > 0) s.text(s.flash, 600, 250, 40, '#ffd166'); }
+});
+</script></body></html>

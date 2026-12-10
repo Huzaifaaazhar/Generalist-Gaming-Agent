@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>stillness</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'STILL POND', width: 1000, height: 600, bg: '#0a2239',
+  reset(s) { s.ripples = []; s.calm = 0; },
+  update(s, dt) {
+    const touched = s.pressed.length || s.clicks.length || s.rclicks.length || s.wheel || s.keys.size;
+    if (touched) { s.score = Math.max(0, s.score - 5); s.calm = 0; s.ripples.push({x: 200 + s.rng() * 600, y: 150 + s.rng() * 300, r: 5}); }
+    else { s.calm += dt; s.score += dt * Math.min(3, 1 + s.calm / 10); }
+    for (const r of s.ripples) r.r += 80 * dt; s.ripples = s.ripples.filter(r => r.r < 300);
+    if (s.t > 100) s.over('The sun has set');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#0a2239'; c.fillRect(0, 0, 1000, 600);
+    c.strokeStyle = 'rgba(180,220,255,.5)'; c.lineWidth = 2;
+    for (const r of s.ripples) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, 7); c.stroke(); }
+    c.fillStyle = '#f4d35e'; c.beginPath(); c.arc(820, 120 + s.t * 3, 40, 0, 7); c.fill(); }
+});
+</script></body></html>

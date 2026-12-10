@@ -102,6 +102,7 @@ class Frames:
     def __init__(self):
         self.prev = None
         self.last = None
+        self.last_rgb = None
 
     def thumb(self, jpeg: bytes):
         if Image is None or np is None:
@@ -116,25 +117,68 @@ class Frames:
         if cur is None:
             return 0.0
         self.prev, self.last = self.last, cur
+        self.last_rgb = self.color(jpeg)
         if self.prev is None:
             return 0.0
         return float(np.mean(np.abs(cur - self.prev)))
 
     def bright_spots(self, k: int = 4):
-        """Centres of the most button-like spots: high local contrast blobs, in thumbnail coords."""
-        if self.last is None or np is None:
+        """Centres of the k most object-like spots (see blobs), as fractions of the screen."""
+        return [(b[0], b[1]) for b in self.blobs()[:k]]
+
+    def color(self, jpeg: bytes):
+        if Image is None or np is None:
+            return None
+        im = Image.open(io.BytesIO(jpeg))
+        im.draft("RGB", (im.width // 8, im.height // 8))
+        return np.asarray(im.convert("RGB").resize((128, 80)), dtype=np.int16)
+
+    def blobs(self, jpeg: bytes | None = None):
+        """Objects that stand out from the background colour: [(x, y, size, score)], x/y in 0..1.
+
+        Background = the most common coarse colour. Foreground cells on a 32x20 grid are flood-filled into
+        components; each component's centre is the mean of its fine foreground pixels. Compact, mid-sized,
+        saturated components rank first (buttons, targets, pickups); huge regions and specks rank last."""
+        img = self.color(jpeg) if jpeg is not None else self.last_rgb
+        if img is None:
             return []
-        g = self.last
-        gy, gx = np.gradient(g)
-        e = np.hypot(gx, gy)
-        # coarse 8x5 cells, pick the strongest edge cells away from the very border
-        cells = []
-        for cy in range(1, 5):
-            for cx in range(1, 7):
-                v = e[cy * 8 - 4:cy * 8 + 4, cx * 9 - 5:cx * 9 + 4].mean()
-                cells.append((v, (cx * 9) / 64.0, (cy * 8) / 40.0))
-        cells.sort(reverse=True)
-        return [(x, y) for _, x, y in cells[:k]]
+        q = (img // 32).reshape(-1, 3)
+        keys = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]
+        bgk = np.bincount(keys).argmax()
+        bg = np.array([bgk // 64, (bgk // 8) % 8, bgk % 8]) * 32 + 16
+        diff = np.abs(img - bg).max(axis=2)
+        mask = diff > 48
+        cells = mask.reshape(20, 4, 32, 4).mean(axis=(1, 3)) > 0.25
+        seen = np.zeros_like(cells)
+        out = []
+        ys, xs = np.nonzero(cells)
+        for cy, cx in zip(ys, xs):
+            if seen[cy, cx]:
+                continue
+            stack, comp = [(cy, cx)], []
+            seen[cy, cx] = True
+            while stack:
+                y, x = stack.pop()
+                comp.append((y, x))
+                for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= ny < 20 and 0 <= nx < 32 and cells[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+            cy0, cx0 = min(c[0] for c in comp), min(c[1] for c in comp)
+            cy1, cx1 = max(c[0] for c in comp), max(c[1] for c in comp)
+            sub = mask[cy0 * 4:(cy1 + 1) * 4, cx0 * 4:(cx1 + 1) * 4]
+            py, px = np.nonzero(sub)
+            if len(py) == 0:
+                continue
+            n = len(comp)
+            area = n / 640.0
+            fill = n / float((cy1 - cy0 + 1) * (cx1 - cx0 + 1))
+            sat = float(diff[cy0 * 4:(cy1 + 1) * 4, cx0 * 4:(cx1 + 1) * 4][sub].mean()) / 255.0
+            size_pen = 1.0 if 0.002 <= area <= 0.08 else (0.3 if area < 0.25 else 0.05)
+            out.append(((px.mean() + cx0 * 4 + 0.5) / 128.0, (py.mean() + cy0 * 4 + 0.5) / 80.0, area,
+                        fill * sat * size_pen))
+        out.sort(key=lambda b: -b[3])
+        return out[:12]
 
 
 # ----------------------------------------------------------------------------- planner client
@@ -274,7 +318,8 @@ class Agent:
         spots = self.frames.bright_spots(6)
         if not spots:
             return Action("click", {"x": w // 2, "y": h // 2})
-        x, y = self.rng.choice(spots)
+        # favour the most object-like spot, but keep trying the others
+        x, y = spots[min(len(spots) - 1, int(self.rng.random() ** 2 * len(spots)))]
         return Action("click", {"x": min(w - 1, int(x * w)), "y": min(h - 1, int(y * h))})
 
     def _drag(self, w, h):
@@ -303,6 +348,9 @@ class Agent:
         if self.opener_runs % 2 == 1:
             q.append(Action("press_key", {"key": "r"}))
             q.append(Action("press_key", {"key": "Escape"}))
+        if self.opener_runs % 3 == 2:   # the game may sit below the fold, or behind a page that scrolls
+            q.append(Action("scroll", {"x": w // 2, "y": h // 2, "dy": 1500}))
+            q.append(Action("click", {"x": w // 2, "y": h // 2}))
         self.opener_runs += 1
         return q
 

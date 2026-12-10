@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>consent_wall</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'BUBBLE POP', width: 900, height: 600, bg: '#1d3557',
+  menu(s) { const c = s.ctx;
+    c.fillStyle = '#1d3557'; c.fillRect(0, 0, 900, 600);
+    s.text('BUBBLE POP', 450, 120, 56, '#a8dadc');
+    if (s.panel === undefined) s.panel = 0;
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, 900, 600);
+    c.fillStyle = '#f1faee'; c.fillRect(150, 170, 600, 300);
+    if (s.panel === 0) {
+      c.fillStyle = '#1d3557'; c.font = '17px sans-serif'; c.textAlign = 'left';
+      ['We use cookies to remember your best score.', 'Please choose an option to continue.', 'You can change this later in settings.']
+        .forEach((t, i) => c.fillText(t, 180, 215 + i * 28));
+      if (s.button('Customize settings', 180, 360, 300, 70, '#457b9d')) s.panel = 1;
+      if (s.button('Decline', 500, 360, 110, 34, '#999')) s.panel = 2;
+      if (s.button('Accept', 630, 400, 90, 30, '#2a9d8f')) s.start();
+    } else if (s.panel === 1) {
+      s.text('Settings', 450, 210, 30, '#1d3557');
+      s.text('Essential cookies: always on', 450, 260, 18, '#1d3557');
+      if (s.button('Save and continue', 330, 380, 240, 50, '#2a9d8f')) s.start();
+    } else {
+      s.text('You must accept to play.', 450, 280, 22, '#e63946');
+      if (s.button('Back', 400, 380, 100, 40, '#457b9d')) s.panel = 0;
+    }
+  },
+  reset(s) { s.b = []; s.sp = 0; s.lost = 0; },
+  update(s, dt) { s.sp -= dt;
+    if (s.sp <= 0) { s.b.push({x: 60 + s.rng() * 780, y: 640, r: 28 + s.rng() * 20, v: 60 + s.rng() * 60 + s.t}); s.sp = 0.7; }
+    for (const p of s.clicks) { const i = s.b.findIndex(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r); if (i >= 0) { s.b.splice(i, 1); s.score++; } }
+    for (const b of s.b) b.y -= b.v * dt;
+    s.lost += s.b.filter(b => b.y < -40).length; s.b = s.b.filter(b => b.y >= -40);
+    if (s.lost >= 15) s.over('Too many escaped'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#1d3557'; c.fillRect(0, 0, 900, 600);
+    for (const b of s.b) { c.strokeStyle = '#a8dadc'; c.lineWidth = 4; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.stroke(); }
+    s.text('Escaped ' + s.lost + '/15', 800, 24, 18, '#ccc'); }
+});
+</script></body></html>

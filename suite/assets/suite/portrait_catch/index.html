@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>portrait_catch</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'FRUIT FALL', width: 360, height: 780, bg: '#ffe5ec', startHint: 'Tap START',
+  reset(s) { s.bx = 180; s.f = []; s.sp = 0; s.miss = 0; },
+  update(s, dt) {
+    if (s.mouse.down && s.mouse.x >= 0) s.bx += Math.max(-600 * dt, Math.min(600 * dt, s.mouse.x - s.bx));
+    if (s.key('ArrowLeft')) s.bx -= 400 * dt; if (s.key('ArrowRight')) s.bx += 400 * dt;
+    s.bx = Math.max(30, Math.min(330, s.bx));
+    s.sp -= dt; if (s.sp <= 0) { s.f.push({x: 20 + s.rng() * 320, y: -10, bad: s.rng() < 0.25}); s.sp = Math.max(0.45, 1.1 - s.t / 90); }
+    for (const f of s.f) f.y += (150 + s.t * 2) * dt;
+    for (const f of s.f) if (f.y > 700 && f.y < 730 && Math.abs(f.x - s.bx) < 40) { f.y = 9999; if (f.bad) s.miss += 2; else s.score++; }
+    s.miss += s.f.filter(f => f.y > 780 && f.y < 9000 && !f.bad).length; s.f = s.f.filter(f => f.y <= 780);
+    if (s.miss >= 8) s.over('Basket empty');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#ffe5ec'; c.fillRect(0, 0, 360, 780);
+    for (const f of s.f) { c.fillStyle = f.bad ? '#333' : '#ff4d6d'; c.beginPath(); c.arc(f.x, f.y, 9, 0, 7); c.fill(); }
+    c.fillStyle = '#8d6e63'; c.fillRect(s.bx - 40, 705, 80, 22); s.text('Miss ' + s.miss + '/8', 300, 20, 14, '#555'); }
+});
+</script></body></html>

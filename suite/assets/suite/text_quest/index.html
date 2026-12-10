@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>text_quest</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const ROOMS = [
+  ['A sign reads: "only the BLUE door is safe".', ['red door', 'blue door', 'green door'], 'blue door'],
+  ['A guard says the bridge is broken, so take the boat.', ['the bridge', 'the tunnel', 'the boat'], 'the boat'],
+  ['The map shows treasure under the OAK tree, not the pine.', ['dig under the oak', 'dig under the pine', 'leave'], 'dig under the oak'],
+  ['A riddle: I am the number after two. Which lever?', ['lever 1', 'lever 3', 'lever 2'], 'lever 3'],
+  ['The cat is hungry. Give it what cats like.', ['a fish', 'a rock', 'a book'], 'a fish'],
+  ['It is dark. You should light the lamp before walking.', ['walk forward', 'light the lamp', 'sleep'], 'light the lamp'],
+  ['The old man wants silence. Do nothing loud.', ['shout', 'whistle', 'nod quietly'], 'nod quietly'],
+  ['Two plus two is the code.', ['code 5', 'code 4', 'code 22'], 'code 4'],
+];
+Suite.run({ title: 'TEXT QUEST', width: 1000, height: 640, bg: '#111', startHint: 'Press Enter to begin',
+  reset(s) { s.room = 0; s.order = []; s.msg2 = ''; s.mt = 0; s.lives = 3; s.shuffle(); },
+  update(s, dt) {
+    s.mt -= dt;
+    const r = ROOMS[s.room % ROOMS.length];
+    for (const k of s.pressed) {
+      const i = ['1', '2', '3'].indexOf(k); if (i < 0) continue;
+      const pick = s.order[i];
+      if (r[1][pick] === r[2]) { s.score += 10; s.room++; s.msg2 = 'Correct.'; s.shuffle(); }
+      else { s.lives--; s.msg2 = 'That was wrong.'; if (s.lives <= 0) s.over('The quest ends'); }
+      s.mt = 1.5; break;
+    }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#111'; c.fillRect(0, 0, 1000, 640);
+    const r = ROOMS[s.room % ROOMS.length];
+    c.font = '26px monospace'; c.fillStyle = '#9f9'; c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText('Room ' + (s.room + 1) + '   Lives ' + s.lives, 40, 70);
+    c.fillStyle = '#ddd'; c.fillText(r[0], 40, 150);
+    s.order.forEach((o, i) => { c.fillStyle = '#ff9'; c.fillText((i + 1) + ') ' + r[1][o], 80, 250 + i * 50); });
+    c.fillStyle = '#888'; c.fillText('Type 1, 2 or 3.', 40, 450);
+    if (s.mt > 0) { c.fillStyle = '#f96'; c.fillText(s.msg2, 40, 520); } }
+});
+Suite.st.shuffle = function () { const s = Suite.st; s.order = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(s.rng() * (i + 1)); [s.order[i], s.order[j]] = [s.order[j], s.order[i]]; } };
+</script></body></html>

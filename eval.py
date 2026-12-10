@@ -27,6 +27,11 @@ SAMPLE = ["asteroid_capitalist", "blarglike", "cavebots", "off_line"]
 
 
 def select(suite: str) -> list[str]:
+    if "+" in suite:   # union, e.g. suite+sample
+        out = []
+        for part in suite.split("+"):
+            out += [g for g in select(part) if g not in out]
+        return out
     games = json.loads((ROOT / "games.json").read_text())["games"]
     if suite == "sample":
         return SAMPLE
@@ -71,22 +76,27 @@ def run_one(agent: str, game: str, seed: int, minutes: float, out: Path, env: di
             "latency_p90_s": round(sorted(lat)[int(0.9 * len(lat))], 3) if lat else None,
             "lag_frames_median": st.median(lag) if lag else None,
             "frozen_longest_s": round(longest * 0.2, 1),
-            "tools": {t: sum(1 for s in steps if s.get("tool") == t) for t in sorted({s.get("tool") for s in steps})}}
+            "tools": {t: sum(1 for s in steps if s.get("tool") == t) for t in sorted({s.get("tool") for s in steps})},
+            # the score the agent's planner read off the screen: a proxy where no reader exists (sample games)
+            "read_score_max": max([(s.get("meta") or {}).get("rs") for s in steps
+                                   if isinstance((s.get("meta") or {}).get("rs"), (int, float))], default=None),
+            "modes": {m: sum(1 for s in steps if (s.get("meta") or {}).get("mode") == m) for m in ("plan", "fast")}}
 
 
 def table(res: list[dict]) -> str:
     by = {}
     for r in res:
         by.setdefault(r["game"], []).append(r)
-    lines = ["| game | score (mean over seeds) | raw best | status | latency median s | refused | frozen longest s | speed |",
-             "|---|---|---|---|---|---|---|---|"]
+    lines = ["| game | score (mean over seeds) | raw best | status | latency median s | refused | frozen longest s | speed | read score |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for g, rs in sorted(by.items()):
         sc = [r["score"] for r in rs if r.get("score") is not None]
         lines.append(f"| {g} | {st.fmean(sc):.3f} | {[r.get('raw_best') for r in rs]} | "
                      f"{','.join(str(r.get('status')) for r in rs)} | {rs[0].get('latency_median_s')} | "
                      f"{sum(r.get('refused') or 0 for r in rs)} | {max(r.get('frozen_longest_s') or 0 for r in rs)} | "
-                     f"{rs[0].get('speed')} |" if sc else
-                     f"| {g} | n/a | {[r.get('raw_best') for r in rs]} | {','.join(str(r.get('status')) for r in rs)} | | | | |")
+                     f"{rs[0].get('speed')} | {[r.get('read_score_max') for r in rs]} |" if sc else
+                     f"| {g} | n/a | {[r.get('raw_best') for r in rs]} | {','.join(str(r.get('status')) for r in rs)} | | | | | "
+                     f"{[r.get('read_score_max') for r in rs]} |")
     return "\n".join(lines)
 
 

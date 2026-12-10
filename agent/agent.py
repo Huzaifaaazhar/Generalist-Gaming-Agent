@@ -575,7 +575,8 @@ class Agent:
                     self.vlm_plans += 1
                     self.cur_macro = None
                     self.opener_queue.clear()
-                    return Action(act.tool, act.params, {"src": "vlm", "lat": round(got[2], 2)})
+                    return Action(act.tool, act.params, {"src": "vlm", "lat": round(got[2], 2), "rs": self.last_read,
+                                                         "mode": self.mode})
 
         self._arbitrate()
 
@@ -602,7 +603,7 @@ class Agent:
         self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
         self.cur_macro = name
         act = fn()
-        return Action(act.tool, act.params, {"src": "macro", "m": name})
+        return Action(act.tool, act.params, {"src": "macro", "m": name, "rs": self.last_read, "mode": self.mode})
 
 
 def _unpack(a):

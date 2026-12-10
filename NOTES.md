@@ -2,31 +2,30 @@
 
 Running log of decisions, measurements and open questions.
 
-## 2026-12-09 — Phase 0 start
+## 2026-12-10 — Phase 0
 
-### Environment (cloud dev container)
-| Check | Result | Command |
-| --- | --- | --- |
-| GPU | none (`nvidia-smi` not installed) | `nvidia-smi` |
-| Python | 3.13.18 | `python3 --version` |
-| Disk | 60 GB free of 252 GB | `df -h .` |
-| Kaggle CLI | 2.2.5 installed | `pip install kaggle; kaggle --version` |
-| Network | `www.kaggle.com` and `storage.googleapis.com` reachable | `curl -w "%{http_code}"` |
-| Kaggle auth | not configured | `ls ~/.kaggle`, `env` |
+### Decisions
+- **Everything on Kaggle, free.** The owner supplied a Kaggle API token (stored only in `~/.kaggle/access_token`
+  in the dev container, never in the repo). The dev container downloads data and pushes **private** notebooks;
+  GPU work runs on Kaggle's free quota. No competition submission without the owner's go-ahead.
+- Competition data lives in `data/` (gitignored, never committed). Public notebooks we read live in `refs/`
+  (gitignored).
+- Local harness runs use a venv (`.venv/`) with the dataset's own Playwright 1.60.0 wheel and its bundled
+  Chromium 148 (`PLAYWRIGHT_BROWSERS_PATH=data/kit/browsers`). The browser files lose their execute bit when the
+  zip is unpacked: `chmod +x` them (the starters do the same on Kaggle).
 
-Kaggle CLI 2.x sends `Authorization: Bearer <KAGGLE_API_TOKEN>` to `https://api.kaggle.com/v1/...`
-(see `kagglesdk/kaggle_http_client.py`).
+### Dev container
+| Check | Result |
+| --- | --- |
+| GPU | none |
+| CPUs / disk | 4 / about 60 GB free |
+| Python | 3.13.18 (matches the kit's cp313 greenlet wheel) |
+| WebGL | SwiftShader (software): WebGL games render below real time here |
 
-### Decision: everything runs free on Kaggle
-No Kaggle API token and no paid hardware. All data access, baseline runs and GPU work happen
-inside Kaggle notebooks; results come back as a zip the owner attaches to the chat.
-The dev container is only for writing code and notebooks.
+### Kaggle
+- Username `huzaifaazhar05`; entered the competition.
+- Notebooks can request machine shape `NvidiaRtxPro6000` through the API (both starters use it).
+- Phase 0 GPU notebook: `huzaifaazhar05/gga-phase0-gpu` (private), source in `kaggle/phase0_gpu/`.
 
 ### Status
-- 0a: dev container checked (above). Kaggle's GPU is measured by the notebook.
-- 0b–0e: packed into `notebooks/phase0_recon.ipynb` (built by `scripts/build_phase0_notebook.py`).
-  Tested end to end here against a fake harness (fake `gga/` package, 3 s games): all parts run,
-  the report zip is produced, and the no-GPU path skips Part 5 cleanly. Not yet run on Kaggle.
-
-### Open questions
-See RESEARCH.md; all six are unanswered until the data is downloaded.
+See RESEARCH.md for answers and measurements.

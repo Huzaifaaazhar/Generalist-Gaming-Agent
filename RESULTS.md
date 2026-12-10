@@ -59,3 +59,59 @@ Diagnosis:
 * Zero everywhere: below_fold, charge_launch, combo_keys, menu_gauntlet, snake_wasd, text_quest, vault_code,
   dom_bakery: they need reading the screen (codes, text choices, menus) or sustained purposeful control,
   which is the planner's job.
+
+## Run 2: Kaggle, fixed planner parsing (`kaggle/suite_eval` version 5, `logs/kaggle_suite_eval_v5/`)
+
+Same 36 games, 2 minutes, 1 seed; planner runs 2 games at a time. Planner: 1,476 replies, 37 unusable (2.5%), 0.89 s mean.
+
+| game | split | fast | fast + planner |
+|---|---|---|---|
+| below_fold | suite_edge | 0.060 | 0.060 |
+| consent_wall | suite_edge | 0.217 | 0.100 |
+| dim_stars | suite_edge | 0.525 | 0.163 |
+| dom_bakery | suite_edge | 0.000 | 0.000 |
+| hold_steady | suite_edge | 0.178 | 0.050 |
+| hover_harvest | suite_edge | 0.071 | 0.029 |
+| lap_timer | suite_edge | 0.237 | 0.114 |
+| portrait_catch | suite_edge | 0.080 | 0.120 |
+| stillness | suite_edge | 0.015 | 0.016 |
+| text_quest | suite_edge | 0.250 | 1.000 |
+| tutorial_gate | suite_edge | 0.000 | 0.000 |
+| vault_code | suite_edge | 0.000 | 0.000 |
+| combo_keys | suite_holdout | 0.000 | 0.033 |
+| garden_wait | suite_holdout | 0.525 | 0.050 |
+| gravity_flip | suite_holdout | 0.273 | 0.318 |
+| math_entry | suite_holdout | 0.040 | 0.080 |
+| mine_flags | suite_holdout | 0.825 | 0.725 |
+| mirror_walk | suite_holdout | 0.067 | 0.000 |
+| mystery_clicks | suite_holdout | 0.083 | 0.067 |
+| turret_defense | suite_holdout | 0.398 | 0.398 |
+| charge_launch | suite_train | 0.000 | 0.000 |
+| click_targets | suite_train | 1.000 | 0.537 |
+| coin_clicker | suite_train | 0.183 | 0.087 |
+| drag_sort | suite_train | 0.000 | 0.033 |
+| jump_runner | suite_train | 0.215 | 0.215 |
+| lane_dodger | suite_train | 0.330 | 0.330 |
+| maze_steps | suite_train | 0.068 | 0.060 |
+| memory_pairs | suite_train | 0.125 | 0.062 |
+| menu_gauntlet | suite_train | 0.000 | 0.150 |
+| paddle_mouse | suite_train | 0.100 | 0.550 |
+| rhythm_tap | suite_train | 0.005 | 0.010 |
+| scroll_finder | suite_train | 0.100 | 0.100 |
+| simon_colors | suite_train | 0.100 | 0.100 |
+| slide_puzzle | suite_train | 0.167 | 0.167 |
+| snake_wasd | suite_train | 0.000 | 0.000 |
+| typing_words | suite_train | 0.117 | 1.000 |
+| **mean suite_train** | | 0.157 | 0.213 |
+| **mean suite_holdout** | | 0.276 | 0.209 |
+| **mean suite_edge** | | 0.136 | 0.138 |
+| **mean all 36** | | 0.176 | 0.187 |
+
+Diagnosis:
+* The planner wins where the screen must be read: text_quest 0.25 -> 1.0, typing_words 0.12 -> 1.0,
+  menu_gauntlet 0 -> 0.15, math_entry 0.04 -> 0.08.
+* It loses fast games: click_targets 1.0 -> 0.54, dim_stars 0.53 -> 0.16, garden_wait 0.53 -> 0.05. While it
+  drove, the fast layer skipped 60% of turns, and after each plan the agent waited for a 3 s timeout
+  before asking again (38 plans per 2-minute game everywhere).
+* Fix (next run): one request always in flight, and per game the agent alternates 12 s blocks of
+  planner-driven and fast-driven play, then keeps whichever raises the score the model reads faster.

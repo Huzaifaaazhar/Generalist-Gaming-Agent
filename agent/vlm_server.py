@@ -159,9 +159,12 @@ class HFBackend:
                                              {"type": "text", "text": build_user_text(p)}]}]
         inputs = self.proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=True,
                                                return_dict=True, return_tensors="pt").to(self.model.device)
+        t = time.time()
         with self.torch.inference_mode():
             out = self.model.generate(**inputs, max_new_tokens=self.max_new, do_sample=False)
-        return self.proc.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+        n_in, n_out = inputs["input_ids"].shape[1], out.shape[1] - inputs["input_ids"].shape[1]
+        self.last_timing = {"in_tok": int(n_in), "out_tok": int(n_out), "gen_s": round(time.time() - t, 3)}
+        return self.proc.decode(out[0][n_in:], skip_special_tokens=True)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -195,8 +198,11 @@ class Handler(BaseHTTPRequestHandler):
             with self.lock:  # one generation at a time; the agent only keeps the newest request anyway
                 text = self.backend.plan(p)
             out = parse_reply(text)
+            tm = getattr(self.backend, "last_timing", {})
             if self.stats["n"] < 30 or not out["do"] and self.stats["bad"] < 60:   # samples for diagnosis
-                print("RAW", json.dumps(text[:400]), flush=True)
+                print("RAW", json.dumps(text[:400]), json.dumps(tm), flush=True)
+            for k, v in tm.items():
+                self.stats[k] = self.stats.get(k, 0) + v
             out["lat"] = round(time.time() - t, 3)
             out["raw"] = text[:300]
             st = self.stats

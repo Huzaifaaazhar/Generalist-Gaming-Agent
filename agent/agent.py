@@ -274,9 +274,17 @@ class Agent:
         self.idle_change = None          # EMA of screen change while nothing new was sent (the game's own motion)
         self.plan_seq = 0
         self.plan_sent_at = -9.0
+        self.inflight = False
+        self.sent_at: dict = {}
         self.notes: deque = deque(maxlen=6)
         self.vlm_plans = 0
         self.scores: deque = deque(maxlen=8)   # scores the planner read off the screen
+        self.mode = "plan"                     # who drives: "plan" (the model) or "fast" (macros); see _arbitrate
+        self.block_start = 0.0
+        self.block_gain = 0.0                  # score gained in this block, from the model's readings
+        self.last_read = None
+        self.mode_rate = {"plan": [], "fast": []}   # score gained per second, per finished block
+        self.blocks = 0
         self.last_do = None
         self.held_keys = False
 
@@ -452,6 +460,31 @@ class Agent:
         self.busy_until = self.t_game + dur / FPS
         return Action("sequence", {"steps": steps[:200]})
 
+    BLOCK_S = 12.0
+
+    def _arbitrate(self):
+        """Per game, decide who drives by the score gain rate the model reads off the screen.
+        Blocks of BLOCK_S seconds: plan, fast, then the better one, with one block of the other every 4th.
+        No readable score (the model returns null): keep alternating, so neither is starved."""
+        if self.planner is None or not self.planner.ok:
+            self.mode = "fast"
+            return
+        if self.t_game - self.block_start < self.BLOCK_S:
+            return
+        self.mode_rate[self.mode].append(self.block_gain / max(1e-6, self.t_game - self.block_start))
+        self.blocks += 1
+        self.block_start, self.block_gain = self.t_game, 0.0
+        r = {m: (sum(v[-3:]) / len(v[-3:]) if v else None) for m, v in self.mode_rate.items()}
+        if r["plan"] is None or r["fast"] is None:
+            self.mode = "fast" if r["fast"] is None else "plan"
+        elif self.blocks % 4 == 0:
+            self.mode = "fast" if r["plan"] >= r["fast"] else "plan"   # re-check the other one
+        elif r["plan"] == r["fast"]:
+            self.mode = "fast" if self.mode == "plan" else "plan"
+        else:
+            self.mode = "plan" if r["plan"] > r["fast"] else "fast"
+        self.notes.append(f"mode now {self.mode}")
+
     def _snap(self, fx, fy, w, h, radius=0.06):
         """Model clicks are often a little off: move one onto the centre of the nearest detected object
         (button, target) when one is that close, else keep it."""
@@ -516,30 +549,43 @@ class Agent:
         # 1. VLM plan, if one arrived
         if self.planner is not None:
             got = self.planner.take()
+            if got is not None:
+                self.inflight = False
+            got_seq_ok = got is not None and got[0] == self.plan_seq
+            if self.t_game - self.plan_sent_at > 0.4 and (not self.inflight or self.t_game - self.plan_sent_at > PLAN_TIMEOUT_S):
+                self.inflight = True
+                self.plan_seq += 1
+                self.plan_sent_at = self.t_game
+                self.sent_at = {k: v for k, v in self.sent_at.items() if k >= self.plan_seq - 2}
+                self.sent_at[self.plan_seq] = self.t_game
+                self.planner.submit(self.plan_seq, self._payload(obs))
             # accept the newest answer unless its screenshot is too old (a slow model is still worth it)
-            if got and got[0] == self.plan_seq and "do" in got[1] and self.t_game - self.plan_sent_at < PLAN_MAX_AGE_S:
+            if got and got_seq_ok and "do" in got[1] and self.t_game - self.sent_at.get(got[0], -1e9) < PLAN_MAX_AGE_S:
                 if got[1].get("note"):
                     self.notes.append(str(got[1]["note"])[:120])
                 if isinstance(got[1].get("score"), (int, float)):
-                    self.scores.append(got[1]["score"])
+                    sc = float(got[1]["score"])
+                    self.scores.append(sc)
+                    if self.last_read is not None and sc > self.last_read:
+                        self.block_gain += min(sc - self.last_read, 1e6)   # a drop is a restart: no credit, no blame
+                    self.last_read = sc
                 self.last_do = got[1].get("do")
-                act = self._plan_to_action(got[1], w, h)
+                act = self._plan_to_action(got[1], w, h) if (self.mode == "plan" or frozen > 2.0) else None
                 if act is not None:
                     self.vlm_plans += 1
                     self.cur_macro = None
                     self.opener_queue.clear()
                     return Action(act.tool, act.params, {"src": "vlm", "lat": round(got[2], 2)})
-            if self.t_game - self.plan_sent_at > 0.4 and (got is not None or self.t_game - self.plan_sent_at > PLAN_TIMEOUT_S):
-                self.plan_seq += 1
-                self.plan_sent_at = self.t_game
-                self.planner.submit(self.plan_seq, self._payload(obs))
+
+        self._arbitrate()
 
         # 2. let a running program finish
         if self.t_game < self.busy_until:
             return Action("skip", {})
 
-        # 3. opener (start screens, game over, frozen screens)
-        if frozen > 2.5 and not self.opener_queue and self.rng.random() < 0.5:
+        # 3. opener (start screens, game over, frozen screens); the model handles screens while it drives
+        driving = self.planner is not None and self.planner.ok and self.mode == "plan"
+        if frozen > (8.0 if driving else 2.5) and not self.opener_queue and self.rng.random() < 0.5:
             self.opener_queue = self._opener(w, h)
             self.frozen_since = self.t_game
         if self.opener_queue:
@@ -547,7 +593,7 @@ class Agent:
             return Action(*_unpack(self.opener_queue.popleft()), {"src": "opener"})
 
         # 4. explore/exploit macro actions from the brief's controls
-        if self.planner is not None and self.planner.ok and self.vlm_plans and self.rng.random() < 0.6:
+        if driving and self.vlm_plans:
             return Action("skip", {})   # the planner is driving: leave room for its plans
         if self.rng.random() < 0.25:   # keep some uniform exploration: screen change is not score
             name, fn = self.rng.choice(self.macros)

@@ -1,0 +1,59 @@
+{
+ "agent": "mock_arb",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "click_targets,text_quest",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.20625,
+ "results": [
+  {
+   "game": "click_targets",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 94.8,
+   "status": "ok",
+   "score": 0.4125,
+   "raw_best": 33,
+   "steps": 299,
+   "speed": 0.777,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.019,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 9.2,
+   "tools": {
+    "click": 94,
+    "press_key": 6,
+    "sequence": 51,
+    "skip": 117,
+    "wait": 31
+   }
+  },
+  {
+   "game": "text_quest",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 81.8,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.932,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.011,
+   "latency_p90_s": 0.016,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 33.8,
+   "tools": {
+    "click": 44,
+    "press_key": 54,
+    "scroll": 2,
+    "sequence": 17,
+    "skip": 181,
+    "wait": 1
+   }
+  }
+ ]
+}

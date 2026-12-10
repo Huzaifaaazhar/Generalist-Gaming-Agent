@@ -14,3 +14,4 @@ Every model or dataset used, with license, URL and version. Only public, openly 
 
 Test-only (dev container, random weights, never shipped): `trl-internal-testing/tiny-Qwen3VLForConditionalGeneration`,
 `tiny-random/gemma-4-dense` from Hugging Face.
+| Qwen3-VL 2B Instruct | `Qwen/Qwen3-VL-2B-Instruct` (Hugging Face) | Apache 2.0 | Local CPU only: testing the planner prompt and parser (not submitted) |

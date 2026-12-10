@@ -112,5 +112,61 @@ writes `/kaggle/working/agent.py` as `from __main__ import Agent` and calls `GGA
 ## Baseline runs (0d)
 Filled in from `logs/` after `scripts/phase0_baselines.sh` finishes.
 
+## Kaggle machine and render speed (0a, 0e)
+Private notebook `huzaifaazhar05/gga-phase0-gpu` (source `kaggle/phase0_gpu/`, full output in
+`logs/kaggle_phase0_gpu/`), run 2026-12-10, internet off, machine shape `NvidiaRtxPro6000`.
+
+| Item | Value |
+| --- | --- |
+| GPU | NVIDIA RTX PRO 6000 Blackwell Server Edition, 96 GB, driver 580.178 |
+| CPUs / RAM | 46 / 176 GB |
+| Software | Python with torch 2.11.0+cu130, transformers 5.20.2, accelerate 1.15, fastapi, uvicorn; **no vLLM or SGLang in the image** |
+| Setup (copy browsers, dpkg debs, pip from kit) | 19 s |
+
+Render speed with the organizers' sample agent, 1 game-minute each. Chromium uses software GL (Mesa llvmpipe),
+but with 46 CPUs every game keeps real time:
+
+| Game | Speed | Load s | Decisions |
+| --- | --- | --- | --- |
+| Off Line | 1.000 | 17.1 | 299 |
+| Asteroid Capitalist | 1.000 | 16.1 | 299 |
+| Blarglike | 0.999 | 15.7 | 299 |
+| Cavebots | 1.000 | 16.7 | 299 |
+
+So 32 games x (10 min + about 16 s load) = about 5 h 29 min of the 9 h limit, leaving about 3.5 h for startup and slack.
+
 ## VLM latency on the RTX Pro 6000 (0e)
-Filled in from the Kaggle notebook `huzaifaazhar05/gga-phase0-gpu` when it finishes.
+Plain transformers, bf16 (the w4a16 checkpoints dequantized at load, as the Gemma starter does), greedy, a
+planner-style prompt (rules + brief + one frame), median of 3 runs after a warm-up. Frames: real mid-game
+captures (1600x1000) resized to 512 and 1024 px on the long side. The test forced 48 new tokens; an action reply
+is about 15-20 tokens, so the last column estimates a 20-token reply: prefill + 19 / decode rate.
+
+| Model (Kaggle handle in MODELS.md) | Weights GB | Read + load s | Peak GPU GB | Input tokens (512 / 1024 px) | Prefill ms (512 / 1024) | Decode tok/s | 48-token reply ms | Est. 20-token reply ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-VL-4B-Instruct | 8.9 | 12.7 + 1.6 | 9.1 | 300 / 780 | 30 / 51 | 77.5 | 634 / 661 | about 270 / 300 |
+| Qwen3-VL-8B-Instruct | 17.5 | 25.6 + 1.7 | 17.8 | 300 / 780 | 39 / 70 | 58.4 | 842 / 877 | about 365 / 395 |
+| Gemma 4 E4B it | 16.0 | 22.9 + 3.1 | 16.0 | 433 / 433 | 50 / 50 | 45.9 | 1075 | about 465 |
+| Gemma 4 12B it (QAT w4a16 -> bf16) | 10.3 | 16.3 + 3.0 | 25.1 | 424 / 424 | 61 / 61 | 30.9 | 1584 | about 675 |
+| Gemma 4 26B-A4B it (MoE) | 51.6 | 76.9 + 4.6 | 51.9 | 437 / 437 | 153 / 152 | 39.5 | 1342 | about 635 |
+| Gemma 4 31B it (QAT w4a16 -> bf16; starter model) | 23.3 | 34.9 + 4.2 | 65.4 | 424 / 424 | 169 / 168 | 16.8 | 2966 | about 1300 |
+
+Reading the numbers:
+- **Decode, not prefill, dominates.** Prefill of a whole frame is 30-170 ms; every output token costs 13-60 ms.
+  Short outputs (a compact action format, or scoring fixed options like the Drex starter) matter more than
+  model size or image resolution.
+- **Nothing here meets the 130 ms "next grid point" budget synchronously.** Even the 4B model needs about 270 ms
+  for a 20-token reply, so a model call per grid point is impossible; this confirms the design of a fast
+  non-blocking `step()` with the model planning in the background.
+- Gemma 4 uses a fixed image token budget (about 280 image tokens) regardless of resolution; Qwen3-VL scales
+  with pixels (300 vs 780 tokens) yet prefill stays under 75 ms, so higher resolution is cheap for Qwen.
+- These are plain-transformers numbers with batch 1. A serving engine (vLLM, SGLang) with CUDA graphs is
+  typically several times faster at decode, but none is in the Kaggle image: it would have to ship as offline
+  wheels built for torch 2.11 / CUDA 13 / Blackwell (sm_120). That is the main open engineering question for
+  Phase 2.
+- Load is not a constraint: even the 52 GB MoE reads and loads in 82 s, far inside the 15-minute startup.
+- Qualitatively, all six models gave a sensible first action on both frames: on Asteroid Capitalist's title
+  screen all clicked the PLAY button (y = 625-649 on the 0-999 grid, PLAY is at about 625); on Blarglike all
+  pressed an arrow key. The forced extra tokens show the Gemma models rambling after the JSON (stop at the
+  first complete JSON object in practice).
+- The largest model "well under a second" for a short reply in plain transformers is **Gemma 4 26B-A4B** (about
+  635 ms) or **Qwen3-VL-8B** (about 365 ms); Gemma 4 31B (about 1.3 s) is not.

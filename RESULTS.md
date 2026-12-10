@@ -230,3 +230,10 @@ Seeded games, 2 seeds, compared with run 7 (same seeds).
 * Locked: run 8's code. The 4 real sample games are all real-time, and run 8 is the version that leaves
   working fast play alone. Sample games, read score (model's reading, best per episode), seeds 0 / 1:
   asteroid_capitalist 120 / 10, blarglike 601 / 2, cavebots 79.8 / none, off_line 96.2 / 114.2.
+
+## Submission notebook dry run with the locked agent (`kaggle/submission`, version 2, `logs/kaggle_submission_dry2/`)
+
+RTX Pro 6000, no internet, code from dataset `huzaifaazhar05/gga-agent-code` (the run 8 code), Qwen3-VL 8B.
+Setup 20 s; planner server healthy; the local check played Off Line through the Game API (actions by source:
+opener 13, macro 26, skip 106, vlm 4; refused 0; the model read the score up to 33, ~1 s per reply);
+`GGAInferenceServer` loaded `Agent` and wrote the placeholder `submission.parquet`. No competition submission made.

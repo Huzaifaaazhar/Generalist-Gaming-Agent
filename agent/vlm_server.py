@@ -62,27 +62,38 @@ OPS = {"click", "move", "key", "hold", "drag", "type", "wait", "scroll"}
 
 
 def parse_reply(text: str) -> dict:
-    """Pull the first JSON object out of a model reply; keep only well-formed ops."""
-    m = re.search(r"\{.*\}", text, re.S)
+    """Pull ops out of a model reply. A whole JSON object is preferred; a reply cut off mid-object (token
+    limit) still yields every complete op, and the note and score if they came first."""
     out = {"note": "", "do": [], "score": None}
-    if not m:
-        return out
-    raw = m.group(0)
     obj = None
-    for cut in range(len(raw), 0, -1):  # tolerate trailing junk after the object
-        if raw[cut - 1] != "}":
-            continue
-        try:
-            obj = json.loads(raw[:cut])
-            break
-        except Exception:
-            continue
-    if not isinstance(obj, dict):
-        return out
-    out["note"] = str(obj.get("note", ""))[:120]
-    sc = obj.get("score")
+    m = re.search(r"\{.*\}", text, re.S)
+    if m:
+        raw = m.group(0)
+        for cut in range(len(raw), 0, -1):  # tolerate trailing junk after the object
+            if raw[cut - 1] != "}":
+                continue
+            try:
+                obj = json.loads(raw[:cut])
+                break
+            except Exception:
+                continue
+    if isinstance(obj, dict):
+        ops = obj.get("do") or []
+        note, sc = obj.get("note", ""), obj.get("score")
+    else:  # salvage
+        ops = []
+        for mm in re.finditer(r'\[\s*"(click|move|key|hold|drag|type|wait|scroll)"[^\[\]]*\]', text):
+            try:
+                ops.append(json.loads(mm.group(0)))
+            except Exception:
+                pass
+        n = re.search(r'"note"\s*:\s*"([^"]*)"', text)
+        note = n.group(1) if n else ""
+        s2 = re.search(r'"score"\s*:\s*(-?[0-9.]+)', text)
+        sc = float(s2.group(1)) if s2 else None
+    out["note"] = str(note)[:120]
     out["score"] = float(sc) if isinstance(sc, (int, float)) and not isinstance(sc, bool) else None
-    for op in obj.get("do") or []:
+    for op in ops:
         if not isinstance(op, list) or not op or op[0] not in OPS:
             continue
         try:
@@ -95,8 +106,6 @@ def parse_reply(text: str) -> dict:
                 o = [k, _g(op[1]), _g(op[2]), _g(op[3]), _g(op[4])]
             elif k == "type":
                 o = [k, str(op[1])[:20]]
-            elif k == "wait":
-                o = [k, int(op[1])]
             else:
                 o = [k, int(op[1])]
             out["do"].append(o)
@@ -183,6 +192,8 @@ class Handler(BaseHTTPRequestHandler):
             with self.lock:  # one generation at a time; the agent only keeps the newest request anyway
                 text = self.backend.plan(p)
             out = parse_reply(text)
+            if self.stats["n"] < 30 or not out["do"] and self.stats["bad"] < 60:   # samples for diagnosis
+                print("RAW", json.dumps(text[:400]), flush=True)
             out["lat"] = round(time.time() - t, 3)
             out["raw"] = text[:300]
             st = self.stats
@@ -200,7 +211,7 @@ def main():
     ap.add_argument("--backend", default=os.environ.get("GGA_VLM_BACKEND", "transformers"))
     ap.add_argument("--model", default=os.environ.get("GGA_VLM_MODEL", ""))
     ap.add_argument("--max-side", type=int, default=int(os.environ.get("GGA_VLM_MAX_SIDE", "768")))
-    ap.add_argument("--max-new", type=int, default=int(os.environ.get("GGA_VLM_MAX_NEW", "80")))
+    ap.add_argument("--max-new", type=int, default=int(os.environ.get("GGA_VLM_MAX_NEW", "120")))
     a = ap.parse_args()
     Handler.backend = MockBackend() if a.backend == "mock" else HFBackend(a.model, a.max_side, a.max_new)
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)

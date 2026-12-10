@@ -251,6 +251,7 @@ class Agent:
         url = os.environ.get("GGA_VLM_URL", "")
         self.planner = Planner(url) if url else None
         self.games = 0
+        self.last_tool = "skip"
         self._new_game(None)
 
     # -- per-game state
@@ -268,6 +269,7 @@ class Agent:
         self.macro_stats: dict = {}      # macro name -> [tries, total change]
         self.cur_macro = None
         self.cur_macro_start_change = 0.0
+        self.idle_change = None          # EMA of screen change while nothing new was sent (the game's own motion)
         self.plan_seq = 0
         self.plan_sent_at = -9.0
         self.notes: deque = deque(maxlen=6)
@@ -444,9 +446,11 @@ class Agent:
     # -- main entry
     def step(self, obs, tools):
         try:
-            return self._step(obs)
+            a = self._step(obs)
         except Exception as e:  # never raise
-            return Action("skip", {}, {"error": repr(e)[:200]})
+            a = Action("skip", {}, {"error": repr(e)[:200]})
+        self.last_tool = a.tool
+        return a
 
     def _step(self, obs):
         if obs.elapsed_s < self.last_elapsed - 0.5 or (obs.elapsed_s == self.last_elapsed and not obs.last_action):
@@ -473,9 +477,12 @@ class Agent:
         frozen = self.t_game - self.frozen_since if self.frozen_since is not None else 0.0
 
         # credit the macro that was running for the change it produced
+        base = self.idle_change if self.idle_change is not None else 0.0
         if self.cur_macro is not None:
             st = self.macro_stats.setdefault(self.cur_macro, [0, 0.0])
-            st[1] += min(change, 20.0)
+            st[1] += max(-2.0, min(change, 20.0) - base)   # only change beyond what the game does by itself
+        if self.last_tool in ("skip", "wait") and self.t_game >= self.busy_until:
+            self.idle_change = change if self.idle_change is None else 0.8 * self.idle_change + 0.2 * change
 
         # 1. VLM plan, if one arrived
         if self.planner is not None:
@@ -512,7 +519,10 @@ class Agent:
         # 4. explore/exploit macro actions from the brief's controls
         if self.planner is not None and self.planner.ok and self.vlm_plans and self.rng.random() < 0.6:
             return Action("skip", {})   # the planner is driving: leave room for its plans
-        name, fn = self._pick_macro(self.macros)
+        if self.rng.random() < 0.25:   # keep some uniform exploration: screen change is not score
+            name, fn = self.rng.choice(self.macros)
+        else:
+            name, fn = self._pick_macro(self.macros)
         self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
         self.cur_macro = name
         act = fn()

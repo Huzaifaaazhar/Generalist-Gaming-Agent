@@ -40,6 +40,7 @@ except Exception:  # pragma: no cover
     Image = None
 
 FPS = 20
+GW, GH = 64, 40      # object grid (cells of 4x4 pixels on a 256x160 colour thumbnail)
 ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
 WASD = ["w", "a", "s", "d"]
 
@@ -87,7 +88,7 @@ def parse_controls(text: str) -> dict:
         "scroll": bool(re.search(r"scroll|wheel", low)),
     }
     if re.search(r"\bkeyboard\b", low) and len(keys) < 4:
-        add(*ARROWS, "Space", "Enter", "z", "x", "j", "k")
+        add(*ARROWS, "Space", "Enter", "z", "x", "j", "k", "1", "2", "3")
     if not keys and not any(mouse.values()):
         add(*ARROWS, "Space", "Enter")
         mouse["click"] = True
@@ -130,55 +131,68 @@ class Frames:
         if Image is None or np is None:
             return None
         im = Image.open(io.BytesIO(jpeg))
-        im.draft("RGB", (im.width // 8, im.height // 8))
-        return np.asarray(im.convert("RGB").resize((128, 80)), dtype=np.int16)
+        im.draft("RGB", (im.width // 4, im.height // 4))
+        return np.asarray(im.convert("RGB").resize((GW * 4, GH * 4)), dtype=np.int16)
 
     def blobs(self, jpeg: bytes | None = None):
-        """Objects that stand out from the background colour: [(x, y, size, score)], x/y in 0..1.
+        """Objects that stand out from their background colour: [(x, y, area, score)], x/y in 0..1.
 
-        Background = the most common coarse colour. Foreground cells on a 32x20 grid are flood-filled into
-        components; each component's centre is the mean of its fine foreground pixels. Compact, mid-sized,
-        saturated components rank first (buttons, targets, pickups); huge regions and specks rank last."""
+        Background = the most common coarse colour. Foreground cells on a 64x40 grid are flood-filled into
+        components. A large component (a dialog, a panel, a board) is searched again with its own dominant
+        colour as background, so buttons inside pop-ups are found too. Compact, mid-sized, contrasting
+        components rank first (buttons, targets, pickups); huge regions and specks rank last."""
         img = self.color(jpeg) if jpeg is not None else self.last_rgb
         if img is None:
             return []
-        q = (img // 32).reshape(-1, 3)
-        keys = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]
-        bgk = np.bincount(keys).argmax()
-        bg = np.array([bgk // 64, (bgk // 8) % 8, bgk % 8]) * 32 + 16
-        diff = np.abs(img - bg).max(axis=2)
-        mask = diff > 48
-        cells = mask.reshape(20, 4, 32, 4).mean(axis=(1, 3)) > 0.25
-        seen = np.zeros_like(cells)
         out = []
+        self._blobs_in(img, 0, 0, GH, GW, out, depth=0)
+        out.sort(key=lambda b: -b[3])
+        return out[:12]
+
+    @staticmethod
+    def _dominant(img):
+        q = (img // 32).reshape(-1, 3)
+        k = np.bincount(q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2], minlength=512).argmax()
+        return np.array([k // 64, (k // 8) % 8, k % 8]) * 32 + 16
+
+    def _blobs_in(self, img, cy0, cx0, cy1, cx1, out, depth):
+        """Components inside the cell box [cy0, cy1) x [cx0, cx1) of the 64x40 grid (4x4 pixels per cell)."""
+        reg = img[cy0 * 4:cy1 * 4, cx0 * 4:cx1 * 4]
+        hh, ww = cy1 - cy0, cx1 - cx0
+        if hh < 2 or ww < 2:
+            return
+        diff = np.abs(reg - self._dominant(reg)).max(axis=2)
+        mask = diff > 40
+        cells = mask.reshape(hh, 4, ww, 4).mean(axis=(1, 3)) > 0.2
+        seen = np.zeros_like(cells)
         ys, xs = np.nonzero(cells)
-        for cy, cx in zip(ys, xs):
-            if seen[cy, cx]:
+        for sy, sx in zip(ys, xs):
+            if seen[sy, sx]:
                 continue
-            stack, comp = [(cy, cx)], []
-            seen[cy, cx] = True
+            stack, comp = [(sy, sx)], []
+            seen[sy, sx] = True
             while stack:
                 y, x = stack.pop()
                 comp.append((y, x))
                 for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                    if 0 <= ny < 20 and 0 <= nx < 32 and cells[ny, nx] and not seen[ny, nx]:
+                    if 0 <= ny < hh and 0 <= nx < ww and cells[ny, nx] and not seen[ny, nx]:
                         seen[ny, nx] = True
                         stack.append((ny, nx))
-            cy0, cx0 = min(c[0] for c in comp), min(c[1] for c in comp)
-            cy1, cx1 = max(c[0] for c in comp), max(c[1] for c in comp)
-            sub = mask[cy0 * 4:(cy1 + 1) * 4, cx0 * 4:(cx1 + 1) * 4]
+            y0, x0 = min(c[0] for c in comp), min(c[1] for c in comp)
+            y1, x1 = max(c[0] for c in comp) + 1, max(c[1] for c in comp) + 1
+            sub = mask[y0 * 4:y1 * 4, x0 * 4:x1 * 4]
             py, px = np.nonzero(sub)
             if len(py) == 0:
                 continue
             n = len(comp)
-            area = n / 640.0
-            fill = n / float((cy1 - cy0 + 1) * (cx1 - cx0 + 1))
-            sat = float(diff[cy0 * 4:(cy1 + 1) * 4, cx0 * 4:(cx1 + 1) * 4][sub].mean()) / 255.0
+            area = n / float(GW * GH)
+            if area > 0.08 and depth < 2 and (y1 - y0) >= 3 and (x1 - x0) >= 3:
+                self._blobs_in(img, cy0 + y0, cx0 + x0, cy0 + y1, cx0 + x1, out, depth + 1)
+            fill = n / float((y1 - y0) * (x1 - x0))
+            con = float(diff[y0 * 4:y1 * 4, x0 * 4:x1 * 4][sub].mean()) / 255.0
             size_pen = 1.0 if 0.002 <= area <= 0.08 else (0.3 if area < 0.25 else 0.05)
-            out.append(((px.mean() + cx0 * 4 + 0.5) / 128.0, (py.mean() + cy0 * 4 + 0.5) / 80.0, area,
-                        fill * sat * size_pen))
-        out.sort(key=lambda b: -b[3])
-        return out[:12]
+            out.append((((px.mean() + x0 * 4 + 0.5) / 4 + cx0) / GW, ((py.mean() + y0 * 4 + 0.5) / 4 + cy0) / GH,
+                        area, fill * con * size_pen * (1.15 if depth else 1.0)))
 
 
 # ----------------------------------------------------------------------------- planner client
@@ -258,6 +272,8 @@ class Agent:
         self.plan_sent_at = -9.0
         self.notes: deque = deque(maxlen=6)
         self.vlm_plans = 0
+        self.scores: deque = deque(maxlen=8)   # scores the planner read off the screen
+        self.last_do = None
         self.held_keys = False
 
     # -- macro actions built from the parsed controls
@@ -270,6 +286,7 @@ class Agent:
             out.append(("tap " + k, lambda k=k: Action("press_key", {"key": k, "hold_ms": 100})))
             if k in ARROWS or k in WASD or k == "Space":
                 out.append(("hold " + k, lambda k=k: self._hold([k], self.rng.choice([400, 800, 1500]))))
+                out.append(("long " + k, lambda k=k: self._hold([k], self.rng.choice([2500, 4000]))))
         arrows = [k for k in c["keys"] if k in ARROWS] or [k for k in c["keys"] if k in WASD]
         if len(arrows) >= 4:
             for a in arrows[:2]:
@@ -421,7 +438,8 @@ class Agent:
         return {"image": __import__("base64").b64encode(obs.image).decode(), "brief": info.get("description", ""),
                 "controls": info.get("controls", ""), "notes": list(self.notes), "t": round(obs.elapsed_s, 1),
                 "width": info.get("width"), "height": info.get("height"),
-                "frozen_s": round(self.t_game - self.frozen_since, 1) if self.frozen_since is not None else 0}
+                "frozen_s": round(self.t_game - self.frozen_since, 1) if self.frozen_since is not None else 0,
+                "last_do": self.last_do, "score_trend": list(self.scores)[-5:]}
 
     # -- main entry
     def step(self, obs, tools):
@@ -465,6 +483,9 @@ class Agent:
             if got and got[0] == self.plan_seq and "do" in got[1]:
                 if got[1].get("note"):
                     self.notes.append(str(got[1]["note"])[:120])
+                if isinstance(got[1].get("score"), (int, float)):
+                    self.scores.append(got[1]["score"])
+                self.last_do = got[1].get("do")
                 act = self._plan_to_action(got[1], w, h)
                 if act is not None:
                     self.vlm_plans += 1

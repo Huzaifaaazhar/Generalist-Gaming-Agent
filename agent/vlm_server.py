@@ -33,7 +33,8 @@ SYSTEM = (
     "start or restart the game (click the button you see, or press the key it names). "
     "Coordinates are on a 0-999 grid across the screenshot (0,0 top-left, 999,999 bottom-right). "
     "Reply with ONE line of JSON and nothing else: "
-    '{"note": "<what you see and intend, under 15 words>", "do": [<1-6 ops>]}. Ops: '
+    '{"score": <the score shown on screen as a number, or null>, "note": "<what you see and intend, under 15 words>", '
+    '"do": [<1-6 ops>]}. Ops: '
     '["click",x,y] ["click",x,y,"right"] ["move",x,y] ["key","<KeyName>",ms] ["hold","<Key>+<Key>",ms] '
     '["drag",x1,y1,x2,y2] ["type","text"] ["wait",ms] ["scroll",dy]. '
     "Key names: ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter Escape Shift Tab Backspace, or a single "
@@ -47,7 +48,11 @@ def build_user_text(p: dict) -> str:
     s = (f"Game brief: {str(p.get('brief', ''))[:700]}\nControls: {str(p.get('controls', ''))[:300]}\n"
          f"Time played: {p.get('t', 0)} s.")
     if notes:
-        s += f"\nYour recent notes: {notes}"
+        s += f"\nYour recent notes (oldest first): {notes}"
+    if p.get("last_do"):
+        s += f"\nYour last ops: {json.dumps(p['last_do'])[:200]}"
+    if p.get("score_trend"):
+        s += f"\nScore you read on recent screens: {p['score_trend']}. If it is not rising, try a different approach."
     if frozen and frozen > 2:
         s += f"\nThe screen has not changed for {frozen} s: something different is needed."
     return s + "\nYour JSON:"
@@ -59,7 +64,7 @@ OPS = {"click", "move", "key", "hold", "drag", "type", "wait", "scroll"}
 def parse_reply(text: str) -> dict:
     """Pull the first JSON object out of a model reply; keep only well-formed ops."""
     m = re.search(r"\{.*\}", text, re.S)
-    out = {"note": "", "do": []}
+    out = {"note": "", "do": [], "score": None}
     if not m:
         return out
     raw = m.group(0)
@@ -75,6 +80,8 @@ def parse_reply(text: str) -> dict:
     if not isinstance(obj, dict):
         return out
     out["note"] = str(obj.get("note", ""))[:120]
+    sc = obj.get("score")
+    out["score"] = float(sc) if isinstance(sc, (int, float)) and not isinstance(sc, bool) else None
     for op in obj.get("do") or []:
         if not isinstance(op, list) or not op or op[0] not in OPS:
             continue

@@ -1,0 +1,31 @@
+{
+ "agent": "lapcheck",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/tests/hold_right_agent.py",
+ "suite": "lap_timer",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.578512396694215,
+ "results": [
+  {
+   "game": "lap_timer",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 76.8,
+   "status": "ok",
+   "score": 0.578512396694215,
+   "raw_best": 24.2,
+   "steps": 299,
+   "speed": 1.0,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.005,
+   "latency_p90_s": 0.006,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "hold_keys": 297,
+    "press_key": 2
+   }
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 <script>
 const LEN = 3000, ZONES = [[600, 800], [1400, 1650], [2300, 2500]];
 Suite.run({ title: 'SPRINT LAP', width: 1100, height: 400, bg: '#222', startHint: 'Press Enter to race',
-  read(s) { const v = s.best || 999; return {value: v, best_value: v, best_aggregation: 'min'}; },
+  read(s) { return s.best ? {value: s.best, best_value: s.best, best_aggregation: 'min'} : {state: 'setup', value: 0}; },  // no lap yet: nothing to score
   reset(s) { s.x = 0; s.v = 0; s.lt = 0; s.best = s.best || 0; s.crash = 0; s.laps = 0; },
   update(s, dt) {
     s.lt += dt;

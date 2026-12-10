@@ -43,7 +43,8 @@ shutil.copytree(code, REPO)
 log(sh(f"cp -r {data}/kit/browsers /tmp && chmod -R +x /tmp/browsers && dpkg -i {data}/kit/debs/*.deb >/dev/null 2>&1; "
        f"pip install -q --no-index --find-links {data}/kit/wheels playwright 2>&1 | tail -2"))
 env = dict(os.environ, GGA_DATA=str(data), GGA_SUITE_ROOT=str(WORK / "suite_root"), GGA_EVALS=str(WORK / "evals"),
-           PLAYWRIGHT_BROWSERS_PATH="/tmp/browsers", GGA_HEADLESS="1", GGA_SEED="0")
+           PLAYWRIGHT_BROWSERS_PATH="/tmp/browsers", GGA_HEADLESS="1")
+env.pop("GGA_SEED", None); os.environ.pop("GGA_SEED", None)   # eval.py passes --salt; the runner refuses both
 os.environ.update(env)   # every later sh() and subprocess sees the suite root and browser paths
 log(sh(f"cd {REPO} && GGA_DATA={data} GGA_SUITE_ROOT={WORK}/suite_root {sys.executable} scripts/make_suite_root.py"))
 log("setup done", round(time.time() - t0), "s")
@@ -86,5 +87,5 @@ for name in AGENTS:
         except Exception as e:
             log("vlm stats error", e)
 # keep the outputs small: drop per-step logs and frames, keep summaries + episode.json
-sh(f"rm -rf {WORK}/repo {WORK}/suite_root {WORK}/code_unzip; cd {WORK}/evals && find . -name video -type d -prune -exec rm -rf {} +")
+sh(f"rm -rf {WORK}/repo {WORK}/suite_root {WORK}/code_unzip; cd {WORK}/evals && find . -name video -type d -prune -exec rm -rf {{}} +")
 log("total", round(time.time() - t0), "s")

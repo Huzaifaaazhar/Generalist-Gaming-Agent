@@ -132,6 +132,7 @@ def main() -> None:
     stamp = time.strftime("%Y%m%d_%H%M%S")
     outdir = EVALS / f"{stamp}_{label}"
     env = dict(os.environ, GGA_HEADLESS=os.environ.get("GGA_HEADLESS", "1"))
+    env.pop("GGA_SEED", None)   # each run gets --salt; the runner refuses a salt together with GGA_SEED
     env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / "kit" / "browsers"))
     jobs = [(g, s) for s in range(args.seeds) for g in select(args.suite)]
     print(f"{len(jobs)} episodes, {args.parallel} at a time, {args.minutes} min each -> {outdir}", flush=True)

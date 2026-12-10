@@ -586,7 +586,7 @@
    "scoring": {
     "metric": "score",
     "direction": "minimize",
-    "reference": 14.0
+    "reference": 10.5
    }
   },
   "vault_code": {

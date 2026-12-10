@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>rule_shift</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const RULES = [['Click BLUE shapes', o => o.col === 'blue'], ['Click CIRCLES', o => o.circle], ['Click RED squares', o => o.col === 'red' && !o.circle], ['Click SMALL shapes', o => o.r < 30]];
+const COLS = {blue: '#3a86ff', red: '#ef233c', yellow: '#ffbe0b'};
+Suite.run({ title: 'RULE SHIFT', width: 1100, height: 700, bg: '#2b2d42',
+  reset(s) { s.o = []; s.sp = 0; s.rule = 0; s.rt = 15; s.bad = 0; },
+  update(s, dt) { s.sp -= dt; s.rt -= dt;
+    if (s.rt <= 0) { s.rule = (s.rule + 1 + Math.floor(s.rng() * 3)) % RULES.length; s.rt = 15; }
+    if (s.sp <= 0) { const cs = Object.keys(COLS); s.o.push({x: 60 + s.rng() * 980, y: 140 + s.rng() * 520, r: 20 + s.rng() * 30, circle: s.rng() < 0.5, col: cs[Math.floor(s.rng() * 3)], life: 3}); s.sp = 0.45; }
+    for (const p of s.clicks) { const i = s.o.findIndex(o => Math.abs(o.x - p.x) < o.r && Math.abs(o.y - p.y) < o.r); if (i < 0) continue;
+      if (RULES[s.rule][1](s.o[i])) s.score++; else { s.score = Math.max(0, s.score - 2); s.bad++; } s.o.splice(i, 1); }
+    for (const o of s.o) o.life -= dt; s.o = s.o.filter(o => o.life > 0); if (s.t > 110) s.over('Time'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 1100, 700);
+    c.fillStyle = '#edf2f4'; c.fillRect(0, 50, 1100, 60); s.text(RULES[s.rule][0] + '   (' + Math.ceil(s.rt) + ')', 550, 80, 34, '#2b2d42');
+    for (const o of s.o) { c.fillStyle = COLS[o.col]; c.beginPath(); if (o.circle) c.arc(o.x, o.y, o.r, 0, 7); else c.rect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); c.fill(); } }
+});
+</script></body></html>

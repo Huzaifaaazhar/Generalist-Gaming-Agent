@@ -35,7 +35,7 @@ SYSTEM = (
     "Reply with ONE line of JSON and nothing else: "
     '{"score": <the score shown on screen as a number, or null>, "note": "<what you see and intend, under 15 words>", '
     '"do": [<1-6 ops>]}. Ops: '
-    '["click",x,y] ["click",x,y,"right"] ["move",x,y] ["key","<KeyName>",ms] ["hold","<Key>+<Key>",ms] '
+    '["click",x,y] ["click",x,y,"right"] ["dblclick",x,y] ["move",x,y] ["key","<KeyName>",ms] ["hold","<Key>+<Key>",ms] '
     '["drag",x1,y1,x2,y2] ["type","text"] ["wait",ms] ["scroll",dy]. '
     'Example: {"score": 12, "note": "enemy left, dodge right then fire", "do": [["hold","ArrowRight",400],["key","Space",100]]}. '
     "Key names: ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter Escape Shift Tab Backspace, or a single "
@@ -59,7 +59,7 @@ def build_user_text(p: dict) -> str:
     return s + "\nYour JSON:"
 
 
-OPS = {"click", "move", "key", "hold", "drag", "type", "wait", "scroll"}
+OPS = {"click", "dblclick", "move", "key", "hold", "drag", "type", "wait", "scroll"}
 
 
 def parse_reply(text: str) -> dict:
@@ -83,7 +83,7 @@ def parse_reply(text: str) -> dict:
         note, sc = obj.get("note", ""), obj.get("score")
     else:  # salvage
         ops = []
-        for mm in re.finditer(r'\[\s*"(click|move|key|hold|drag|type|wait|scroll)"[^\[\]]*\]', text):
+        for mm in re.finditer(r'\[\s*"(click|dblclick|move|key|hold|drag|type|wait|scroll)"[^\[\]]*\]', text):
             try:
                 ops.append(json.loads(mm.group(0)))
             except Exception:
@@ -101,7 +101,7 @@ def parse_reply(text: str) -> dict:
             continue
         try:
             k = op[0]
-            if k in ("click", "move"):
+            if k in ("click", "move", "dblclick"):
                 o = [k, _g(op[1]), _g(op[2])] + (["right"] if len(op) > 3 and op[3] == "right" else [])
             elif k in ("key", "hold"):
                 o = [k, str(op[1])[:40], int(op[2]) if len(op) > 2 else (120 if k == "key" else 500)]

@@ -1,14 +1,15 @@
 # Practice suite
 
-36 small browser games that plug into the competition harness (`scripts/make_suite_root.py`) and score
+42 small browser games that plug into the competition harness (`scripts/make_suite_root.py`) and score
 themselves through `globalThis.__ggaGroundTruthRead`, so `eval.py` gives real normalized scores locally
 and on Kaggle. Nothing in the agent may key on these ids: they exist to measure general behaviour.
 
 * `suite_train` (16): common mechanics, used while developing.
 * `suite_holdout` (8): rule twists, checked only to confirm a change generalizes.
-* `suite_edge` (12): assumptions broken on purpose: no canvas, modal pop-ups, do-nothing scoring,
+* `suite_edge` (18): assumptions broken on purpose: no canvas, modal pop-ups, do-nothing scoring,
   lower-is-better, portrait viewport, text reading, flashed information, hidden content, mirrored pointer,
-  low contrast with decoys.
+  low contrast with decoys, first-person 3D, a board game against an AI, rules that change mid-game,
+  double-click only, a Spanish-only menu, random key prompts.
 
 Run: `python eval.py --agent agent/agent.py --suite suite_edge --minutes 2`
 
@@ -50,6 +51,12 @@ Run: `python eval.py --agent agent/agent.py --suite suite_edge --minutes 2`
 | below_fold | suite_edge | 1280x800 | game hidden below an article in a scrolling panel | 50 |
 | hover_harvest | suite_edge | 1600x933 | no clicks, pointer drawn mirrored | 70 |
 | dim_stars | suite_edge | 1600x900 | faint targets, bright decoys cost points | 80 |
+| raycast_maze | suite_edge | 1280x800 | first-person 3D maze, turn and walk | 30 |
+| four_in_row | suite_edge | 1200x933 | turn-based board game against an AI | 40 |
+| rule_shift | suite_edge | 1600x1018 | rule shown on screen changes every 15 s | 60 |
+| double_tap | suite_edge | 1500x960 | only double-clicks count (not stated) | 60 |
+| foreign_menu | suite_edge | 1500x960 | menus only in Spanish, play via JUGAR then difficulty | 60 |
+| key_prompt | suite_edge | 1200x746 | press the random key shown (letters, digits, arrows, Tab) | 60 |
 
 Harness facts the suite had to respect (found while building it):
 * The harness hides page overflow, so a game is never reached by scrolling the page itself; content can

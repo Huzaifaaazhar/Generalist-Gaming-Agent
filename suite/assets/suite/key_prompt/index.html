@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>key_prompt</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const POOL = 'abcdefghijklmnopqrstuvwxyz0123456789'.split('').concat(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Tab', 'Backspace']);
+Suite.run({ title: 'QUICK KEYS', width: 900, height: 560, bg: '#3d405b',
+  reset(s) { s.next(); s.miss = 0; },
+  update(s, dt) { s.left -= dt;
+    for (const k of s.pressed) { const want = s.want === 'Space' ? ' ' : s.want; if (k === want) { s.score++; s.next(); } else { s.miss++; s.next(); } break; }
+    if (s.left <= 0) { s.miss++; s.next(); } if (s.miss >= 10) s.over('Too slow'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#3d405b'; c.fillRect(0, 0, 900, 560);
+    s.text('Press', 450, 150, 30, '#f4f1de'); s.text(s.want, 450, 260, 90, '#f2cc8f');
+    c.fillStyle = '#81b29a'; c.fillRect(250, 380, 400 * Math.max(0, s.left) / s.dur, 20); s.text('Misses ' + s.miss + '/10', 800, 25, 18, '#f4f1de'); }
+});
+Suite.st.next = function () { const s = Suite.st; s.want = POOL[Math.floor(s.rng() * POOL.length)]; s.dur = Math.max(1.2, 3 - s.score * 0.05); s.left = s.dur; };
+</script></body></html>

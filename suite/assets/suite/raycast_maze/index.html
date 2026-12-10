@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>raycast_maze</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const M = ['##########','#....#...#','#.##.#.#.#','#.#..#.#.#','#.#.##.#.#','#.#....#.#','#.####.#.#','#......#E#','########.#','##########'];
+Suite.run({ title: 'DEEP HALLS', width: 960, height: 600, bg: '#000', startHint: 'Press Enter to enter the halls',
+  reset(s) { s.px = 1.5; s.py = 1.5; s.a = 0.0; s.m = M.map(r => r.split('')); s.exits = 0; },
+  update(s, dt) {
+    if (s.key('a') || s.key('ArrowLeft') || s.key('q')) s.a -= 2.2 * dt;
+    if (s.key('d') || s.key('ArrowRight') || s.key('e')) s.a += 2.2 * dt;
+    let sp = (s.key('w') || s.key('ArrowUp')) ? 2.2 : (s.key('s') || s.key('ArrowDown')) ? -1.5 : 0;
+    const nx = s.px + Math.cos(s.a) * sp * dt, ny = s.py + Math.sin(s.a) * sp * dt;
+    if (s.m[Math.floor(s.py)][Math.floor(nx)] !== '#') s.px = nx;
+    if (s.m[Math.floor(ny)][Math.floor(s.px)] !== '#') s.py = ny;
+    if (s.m[Math.floor(s.py)][Math.floor(s.px)] === 'E') { s.score += 10; s.exits++; s.px = 1.5; s.py = 1.5; s.a = s.rng() * 6; }
+    s.score = Math.max(s.score, s.exits * 10 + 0);
+    if (s.t > 110) s.over('The torch went out');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#222'; c.fillRect(0, 0, 960, 300); c.fillStyle = '#443'; c.fillRect(0, 300, 960, 300);
+    for (let i = 0; i < 240; i++) { const ra = s.a - 0.55 + 1.1 * i / 240; let d = 0, hit = '#';
+      for (; d < 14; d += 0.03) { const ch = s.m[Math.floor(s.py + Math.sin(ra) * d)]?.[Math.floor(s.px + Math.cos(ra) * d)]; if (ch === '#' || ch === 'E') { hit = ch; break; } }
+      const h = Math.min(600, 420 / (d * Math.cos(ra - s.a) + 0.01)); const sh = Math.max(30, 220 - d * 18);
+      c.fillStyle = hit === 'E' ? `rgb(40,${sh},60)` : `rgb(${sh},${sh * 0.8},${sh * 0.6})`; c.fillRect(i * 4, 300 - h / 2, 4, h); }
+    s.text('Exits found: ' + s.exits, 860, 30, 18, '#fff'); }
+});
+</script></body></html>

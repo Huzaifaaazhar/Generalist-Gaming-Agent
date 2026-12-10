@@ -11,8 +11,8 @@ INPUT = Path("/kaggle/input")
 WORK = Path("/kaggle/working")
 MIN = os.environ.get("SE_MINUTES", "2")
 SUITE = os.environ.get("SE_SUITE", "suite")
-AGENTS = os.environ.get("SE_AGENTS", "random,fast,vlm").split(",")
-PAR, VLM_PAR = os.environ.get("SE_PAR", "8"), os.environ.get("SE_VLM_PAR", "4")
+AGENTS = os.environ.get("SE_AGENTS", "fast,vlm").split(",")
+PAR, VLM_PAR = os.environ.get("SE_PAR", "8"), os.environ.get("SE_VLM_PAR", "2")
 LOG = open(WORK / "suite_eval.log", "a")
 
 

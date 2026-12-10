@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>four_in_row</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const C = 7, R = 6;
+function win(b, p) { const d = [[1,0],[0,1],[1,1],[1,-1]];
+  for (let x = 0; x < C; x++) for (let y = 0; y < R; y++) for (const [dx, dy] of d) { let k = 0;
+    for (; k < 4; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= C || Y < 0 || Y >= R || b[X][Y] !== p) break; } if (k === 4) return true; } return false; }
+function drop(b, x, p) { const y = b[x].indexOf(0); if (y < 0) return -1; b[x][y] = p; return y; }
+Suite.run({ title: 'FOUR IN A ROW', width: 900, height: 700, bg: '#14213d',
+  reset(s) { s.newBoard(); s.wins = 0; s.games = 0; s.wait = 0; },
+  update(s, dt) { s.wait -= dt; if (s.wait > 0) return; if (s.pending) { s.pending = false; s.newBoard(); }
+    let col = -1;
+    for (const p of s.clicks) if (p.x > 135 && p.x < 765) col = Math.floor((p.x - 135) / 90);
+    for (const k of s.pressed) if ('1234567'.includes(k)) col = +k - 1;
+    if (col < 0 || drop(s.b, col, 1) < 0) return;
+    if (win(s.b, 1)) { s.score += 10; s.wins++; return s.endRound('You win!'); }
+    // AI: win if possible, else block, else random-ish centre preference
+    let mv = -1;
+    for (const p of [2, 1]) for (let x = 0; x < C && mv < 0; x++) { const t = s.b.map(c => c.slice()); if (drop(t, x, p) >= 0 && win(t, p)) mv = x; }
+    if (mv < 0) { const order = [3, 2, 4, 1, 5, 0, 6].filter(x => s.b[x].includes(0)); mv = s.rng() < 0.6 ? order[0] : order[Math.floor(s.rng() * order.length)]; }
+    if (mv >= 0) drop(s.b, mv, 2);
+    if (win(s.b, 2)) return s.endRound('AI wins');
+    if (s.b.every(c => !c.includes(0))) { s.score += 3; return s.endRound('Draw'); } },
+  draw(s) { const c = s.ctx; c.fillStyle = '#14213d'; c.fillRect(0, 0, 900, 700); c.fillStyle = '#1d4ed8'; c.fillRect(130, 100, 640, 550);
+    for (let x = 0; x < C; x++) for (let y = 0; y < R; y++) { const v = s.b[x][y]; c.fillStyle = v === 1 ? '#fca311' : v === 2 ? '#e63946' : '#0b132b';
+      c.beginPath(); c.arc(180 + x * 90, 600 - y * 90, 36, 0, 7); c.fill(); }
+    for (let x = 0; x < C; x++) s.text(String(x + 1), 180 + x * 90, 80, 22, '#ccc');
+    s.text('Round ' + (s.games + 1) + '/6  Wins ' + s.wins, 770, 30, 20, '#fff'); if (s.wait > 0) s.text(s.roundMsg, 450, 350, 48, '#fff'); }
+});
+Suite.st.newBoard = function () { Suite.st.b = Array.from({length: C}, () => Array(R).fill(0)); };
+Suite.st.endRound = function (m) { const s = Suite.st; s.games++; s.roundMsg = m; s.wait = 1.5; if (s.games >= 6) { s.over('Match over'); return; } s.pending = true; };
+</script></body></html>

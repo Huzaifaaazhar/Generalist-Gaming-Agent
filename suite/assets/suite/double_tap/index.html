@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>double_tap</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'LAMP LIGHTER', width: 1000, height: 640, bg: '#0d1b2a',
+  reset(s) { s.l = []; for (let i = 0; i < 12; i++) s.l.push({x: 120 + (i % 6) * 150, y: 200 + Math.floor(i / 6) * 220, on: 0}); s.last = null; },
+  update(s, dt) {
+    for (const p of s.clicks) { const t = s.t;
+      if (s.last && t - s.last.t < 0.4 && Math.hypot(p.x - s.last.x, p.y - s.last.y) < 25) {
+        const L = s.l.find(l => Math.hypot(l.x - p.x, l.y - p.y) < 45); if (L && L.on <= 0) { L.on = 6; s.score++; } s.last = null; }
+      else s.last = {x: p.x, y: p.y, t}; }
+    for (const L of s.l) L.on -= dt; if (s.t > 110) s.over('Morning'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#0d1b2a'; c.fillRect(0, 0, 1000, 640);
+    for (const L of s.l) { c.fillStyle = L.on > 0 ? '#ffd60a' : '#415a77'; c.beginPath(); c.arc(L.x, L.y, 40, 0, 7); c.fill(); c.fillStyle = '#778da9'; c.fillRect(L.x - 6, L.y + 40, 12, 60); } }
+});
+</script></body></html>

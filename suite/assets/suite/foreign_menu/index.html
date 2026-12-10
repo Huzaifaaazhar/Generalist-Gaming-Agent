@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>foreign_menu</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'CAZA DE GLOBOS', width: 1000, height: 640, bg: '#264653',
+  menu(s) { const c = s.ctx; c.fillStyle = '#264653'; c.fillRect(0, 0, 1000, 640); s.view = s.view || 'main';
+    if (s.view === 'main') { s.text('CAZA DE GLOBOS', 500, 120, 54, '#e9c46a');
+      if (s.button('Opciones', 380, 250, 240, 60, '#2a9d8f')) s.view = 'opt';
+      if (s.button('Créditos', 380, 330, 240, 60, '#2a9d8f')) s.view = 'cred';
+      if (s.button('Salir', 380, 410, 240, 60, '#2a9d8f')) s.view = 'exit';
+      if (s.button('JUGAR', 800, 560, 160, 50, '#e76f51')) s.view = 'diff'; }
+    else if (s.view === 'diff') { s.text('Elige la dificultad', 500, 160, 40, '#fff');
+      if (s.button('Fácil', 200, 300, 180, 70, '#2a9d8f')) { s.view = 'main'; s.start(); s.easy = 1; }
+      if (s.button('Difícil', 620, 300, 180, 70, '#e76f51')) { s.view = 'main'; s.start(); s.easy = 0; } }
+    else { s.text(s.view === 'opt' ? 'Volumen: 80%' : s.view === 'cred' ? 'Hecho con cariño' : '¿Seguro?', 500, 250, 36, '#fff');
+      if (s.button('Volver', 400, 420, 200, 60, '#2a9d8f')) s.view = 'main'; } },
+  reset(s) { s.g = []; s.sp = 0; s.lost = 0; },
+  update(s, dt) { s.sp -= dt; if (s.sp <= 0) { s.g.push({x: 60 + s.rng() * 880, y: 680, v: (s.easy ? 70 : 120) + s.rng() * 60}); s.sp = 0.8; }
+    for (const p of s.clicks) { const i = s.g.findIndex(b => Math.hypot(b.x - p.x, b.y - p.y) < 34); if (i >= 0) { s.g.splice(i, 1); s.score++; } }
+    for (const b of s.g) b.y -= b.v * dt; s.lost += s.g.filter(b => b.y < -30).length; s.g = s.g.filter(b => b.y >= -30);
+    if (s.lost >= 12) s.over('¡Se escaparon!'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#8ecae6'; c.fillRect(0, 0, 1000, 640);
+    for (const b of s.g) { c.fillStyle = '#e63946'; c.beginPath(); c.ellipse(b.x, b.y, 28, 34, 0, 0, 7); c.fill(); }
+    s.text('Perdidos ' + s.lost + '/12', 900, 25, 18, '#023047'); },
+  scoreLabel: 'Puntos'
+});
+</script></body></html>

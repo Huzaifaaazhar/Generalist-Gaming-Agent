@@ -40,6 +40,8 @@ except Exception:  # pragma: no cover
     Image = None
 
 FPS = 20
+PLAN_MAX_AGE_S = 8.0     # use a plan whose screenshot is at most this old
+PLAN_TIMEOUT_S = 15.0    # ask again if no answer came back by then
 GW, GH = 64, 40      # object grid (cells of 4x4 pixels on a 256x160 colour thumbnail)
 ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
 WASD = ["w", "a", "s", "d"]
@@ -305,6 +307,7 @@ class Agent:
         if m["click"] or m["right"] or m["hold"] or m["drag"]:
             out.append(("click random", lambda: Action("click", {"x": self.rng.randrange(w), "y": self.rng.randrange(h)})))
             out.append(("click spot", lambda: self._click_spot(w, h)))
+            out.append(("double click spot", lambda: self._double_click_spot(w, h)))
         if m["right"]:
             out.append(("right click", lambda: Action("click", {"x": self.rng.randrange(w), "y": self.rng.randrange(h), "button": "right"})))
         if m["drag"]:
@@ -340,6 +343,15 @@ class Agent:
         # favour the most object-like spot, but keep trying the others
         x, y = spots[min(len(spots) - 1, int(self.rng.random() ** 2 * len(spots)))]
         return Action("click", {"x": min(w - 1, int(x * w)), "y": min(h - 1, int(y * h))})
+
+    def _double_click_spot(self, w, h):
+        spots = self.frames.bright_spots(6)
+        x, y = self.rng.choice(spots) if spots else (0.5, 0.5)
+        x, y = min(w - 1, int(x * w)), min(h - 1, int(y * h))
+        self.busy_until = self.t_game + 0.3
+        down = {"x": x, "y": y, "buttons": ["left"], "duration_frames": 1}
+        up = {"x": x, "y": y, "duration_frames": 1}
+        return Action("sequence", {"steps": [up, down, up, down, up]})
 
     def _drag(self, w, h):
         x, y = self.rng.randrange(w), self.rng.randrange(int(h * 0.7))
@@ -398,6 +410,11 @@ class Agent:
                     steps += [{"x": x, "y": y, "duration_frames": 1}, {"x": x, "y": y, "buttons": [btn], "duration_frames": 2},
                               {"keys": [], "duration_frames": 1}]
                     dur += 4
+                elif kind == "dblclick":
+                    x, y = self._snap(op[1] / 999.0, op[2] / 999.0, w, h)
+                    up, down = {"x": x, "y": y, "duration_frames": 1}, {"x": x, "y": y, "buttons": ["left"], "duration_frames": 1}
+                    steps += [up, down, up, down, up]
+                    dur += 5
                 elif kind == "move":
                     steps.append({"x": int(op[1] * (w - 1) / 999), "y": int(op[2] * (h - 1) / 999), "duration_frames": 2})
                     dur += 2
@@ -499,7 +516,8 @@ class Agent:
         # 1. VLM plan, if one arrived
         if self.planner is not None:
             got = self.planner.take()
-            if got and got[0] == self.plan_seq and "do" in got[1]:
+            # accept the newest answer unless its screenshot is too old (a slow model is still worth it)
+            if got and got[0] == self.plan_seq and "do" in got[1] and self.t_game - self.plan_sent_at < PLAN_MAX_AGE_S:
                 if got[1].get("note"):
                     self.notes.append(str(got[1]["note"])[:120])
                 if isinstance(got[1].get("score"), (int, float)):
@@ -511,7 +529,7 @@ class Agent:
                     self.cur_macro = None
                     self.opener_queue.clear()
                     return Action(act.tool, act.params, {"src": "vlm", "lat": round(got[2], 2)})
-            if self.t_game - self.plan_sent_at > 0.4 and (got is not None or self.t_game - self.plan_sent_at > 3):
+            if self.t_game - self.plan_sent_at > 0.4 and (got is not None or self.t_game - self.plan_sent_at > PLAN_TIMEOUT_S):
                 self.plan_seq += 1
                 self.plan_sent_at = self.t_game
                 self.planner.submit(self.plan_seq, self._payload(obs))

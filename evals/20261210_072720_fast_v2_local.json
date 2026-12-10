@@ -1,0 +1,105 @@
+{
+ "agent": "fast_v2_local",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "below_fold,text_quest,lap_timer,consent_wall",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.10583333333333333,
+ "results": [
+  {
+   "game": "below_fold",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 80.2,
+   "status": "ok",
+   "score": 0.04,
+   "raw_best": 2,
+   "steps": 299,
+   "speed": 0.952,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.02,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 1.0,
+   "tools": {
+    "click": 198,
+    "press_key": 2,
+    "wait": 99
+   }
+  },
+  {
+   "game": "consent_wall",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 96.5,
+   "status": "ok",
+   "score": 0.13333333333333333,
+   "raw_best": 8,
+   "steps": 299,
+   "speed": 0.754,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.016,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 3.4,
+   "tools": {
+    "click": 285,
+    "press_key": 12,
+    "scroll": 1,
+    "wait": 1
+   }
+  },
+  {
+   "game": "lap_timer",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 77.1,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": null,
+   "steps": 299,
+   "speed": 0.997,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.009,
+   "latency_p90_s": 0.014,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "click": 18,
+    "press_key": 25,
+    "scroll": 1,
+    "sequence": 22,
+    "skip": 232,
+    "wait": 1
+   }
+  },
+  {
+   "game": "text_quest",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 81.6,
+   "status": "ok",
+   "score": 0.25,
+   "raw_best": 20,
+   "steps": 299,
+   "speed": 0.93,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.016,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 31.4,
+   "tools": {
+    "click": 56,
+    "press_key": 74,
+    "scroll": 3,
+    "sequence": 22,
+    "skip": 142,
+    "wait": 2
+   }
+  }
+ ]
+}

@@ -33,11 +33,13 @@ SYSTEM = (
     "start or restart the game (click the button you see, or press the key it names). "
     "Coordinates are on a 0-999 grid across the screenshot (0,0 top-left, 999,999 bottom-right). "
     "Reply with ONE line of JSON and nothing else: "
-    '{"score": <the score shown on screen as a number, or null>, "note": "<what you see and intend, under 15 words>", '
+    '{"score": <the score shown on screen as a number, or null>, "pace": "<fast if playing well needs quick reflexes '
+    'or constant input; slow if it needs reading, choosing, typing or planning; menu if a menu or game-over screen>", '
+    '"note": "<what you see and intend, under 15 words>", '
     '"do": [<1-6 ops>]}. Ops: '
     '["click",x,y] ["click",x,y,"right"] ["dblclick",x,y] ["move",x,y] ["key","<KeyName>",ms] ["hold","<Key>+<Key>",ms] '
     '["drag",x1,y1,x2,y2] ["type","text"] ["wait",ms] ["scroll",dy]. '
-    'Example: {"score": 12, "note": "enemy left, dodge right then fire", "do": [["hold","ArrowRight",400],["key","Space",100]]}. '
+    'Example: {"score": 12, "pace": "fast", "note": "enemy left, dodge right then fire", "do": [["hold","ArrowRight",400],["key","Space",100]]}. '
     "Key names: ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter Escape Shift Tab Backspace, or a single "
     "character like a, w, 1. Prefer short holds (100-600 ms) for movement."
 )
@@ -65,7 +67,7 @@ OPS = {"click", "dblclick", "move", "key", "hold", "drag", "type", "wait", "scro
 def parse_reply(text: str) -> dict:
     """Pull ops out of a model reply. A whole JSON object is preferred; a reply cut off mid-object (token
     limit) still yields every complete op, and the note and score if they came first."""
-    out = {"note": "", "do": [], "score": None}
+    out = {"note": "", "do": [], "score": None, "pace": None}
     obj = None
     m = re.search(r"\{.*\}", text, re.S)
     if m:
@@ -95,6 +97,8 @@ def parse_reply(text: str) -> dict:
     if isinstance(ops, list) and ops and isinstance(ops[0], str):
         ops = [ops]   # a single op written without the outer list: "do": ["click", 500, 300]
     out["note"] = str(note)[:120]
+    pace = (obj.get("pace") if isinstance(obj, dict) else None) or (re.search(r'"pace"\s*:\s*"(\w+)"', text) or [None, None])[1]
+    out["pace"] = pace if pace in ("fast", "slow", "menu") else None
     out["score"] = float(sc) if isinstance(sc, (int, float)) and not isinstance(sc, bool) else None
     for op in ops:
         if not isinstance(op, list) or not op or op[0] not in OPS:
@@ -133,7 +137,7 @@ class MockBackend:
         if (p.get("frozen_s") or 0) > 2:
             return '{"note": "screen frozen, try start", "do": [["key","Enter",100],["click",500,620]]}'
         opts = ['["key","ArrowRight",300]', '["key","ArrowLeft",300]', '["key","Space",100]', '["click",500,500]']
-        return '{"note": "explore", "do": [%s]}' % opts[self.n % len(opts)]
+        return '{"pace": "%s", "note": "explore", "do": [%s]}' % (("fast", "slow")[self.n // 20 % 2], opts[self.n % len(opts)])
 
 
 class HFBackend:

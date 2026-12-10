@@ -285,6 +285,7 @@ class Agent:
         self.last_read = None
         self.mode_rate = {"plan": [], "fast": []}   # score gained per second, per finished block
         self.blocks = 0
+        self.pace_votes: deque = deque(maxlen=5)   # the model's view: does this game need reflexes or thought?
         self.last_do = None
         self.held_keys = False
 
@@ -460,30 +461,21 @@ class Agent:
         self.busy_until = self.t_game + dur / FPS
         return Action("sequence", {"steps": steps[:200]})
 
-    BLOCK_S = 12.0
-
     def _arbitrate(self):
-        """Per game, decide who drives by the score gain rate the model reads off the screen.
-        Blocks of BLOCK_S seconds: plan, fast, then the better one, with one block of the other every 4th.
-        No readable score (the model returns null): keep alternating, so neither is starved."""
+        """Who drives this game: the model ("plan") when it judges the game slow (reading, choosing, typing,
+        planning), the fast layer when it judges it fast (reflexes, constant input). Majority of its last 5
+        judgements; the model drives until it has judged, and menus are always the model's."""
         if self.planner is None or not self.planner.ok:
             self.mode = "fast"
             return
-        if self.t_game - self.block_start < self.BLOCK_S:
+        if not self.pace_votes:
+            self.mode = "plan"
             return
-        self.mode_rate[self.mode].append(self.block_gain / max(1e-6, self.t_game - self.block_start))
-        self.blocks += 1
-        self.block_start, self.block_gain = self.t_game, 0.0
-        r = {m: (sum(v[-3:]) / len(v[-3:]) if v else None) for m, v in self.mode_rate.items()}
-        if r["plan"] is None or r["fast"] is None:
-            self.mode = "fast" if r["fast"] is None else "plan"
-        elif self.blocks % 4 == 0:
-            self.mode = "fast" if r["plan"] >= r["fast"] else "plan"   # re-check the other one
-        elif r["plan"] == r["fast"]:
-            self.mode = "fast" if self.mode == "plan" else "plan"
-        else:
-            self.mode = "plan" if r["plan"] > r["fast"] else "fast"
-        self.notes.append(f"mode now {self.mode}")
+        slow = sum(1 for v in self.pace_votes if v == "slow")
+        new = "plan" if slow * 2 > len(self.pace_votes) else "fast"
+        if new != self.mode:
+            self.notes.append(f"mode now {new}")
+        self.mode = new
 
     def _snap(self, fx, fy, w, h, radius=0.06):
         """Model clicks are often a little off: move one onto the centre of the nearest detected object
@@ -570,7 +562,11 @@ class Agent:
                         self.block_gain += min(sc - self.last_read, 1e6)   # a drop is a restart: no credit, no blame
                     self.last_read = sc
                 self.last_do = got[1].get("do")
-                act = self._plan_to_action(got[1], w, h) if (self.mode == "plan" or frozen > 2.0) else None
+                pace = got[1].get("pace")
+                if pace in ("fast", "slow"):
+                    self.pace_votes.append(pace)
+                use = self.mode == "plan" or pace == "menu" or frozen > 2.0
+                act = self._plan_to_action(got[1], w, h) if use else None
                 if act is not None:
                     self.vlm_plans += 1
                     self.cur_macro = None

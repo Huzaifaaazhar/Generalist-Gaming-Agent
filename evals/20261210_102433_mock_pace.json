@@ -1,0 +1,39 @@
+{
+ "agent": "mock_pace",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "click_targets",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.125,
+ "results": [
+  {
+   "game": "click_targets",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 78.3,
+   "status": "ok",
+   "score": 0.125,
+   "raw_best": 10,
+   "steps": 299,
+   "speed": 0.98,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.008,
+   "latency_p90_s": 0.011,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 2.0,
+   "tools": {
+    "click": 49,
+    "press_key": 2,
+    "sequence": 76,
+    "skip": 106,
+    "wait": 66
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 60,
+    "fast": 129
+   }
+  }
+ ]
+}

@@ -115,3 +115,22 @@ Diagnosis:
   before asking again (38 plans per 2-minute game everywhere).
 * Fix (next run): one request always in flight, and per game the agent alternates 12 s blocks of
   planner-driven and fast-driven play, then keeps whichever raises the score the model reads faster.
+
+## Run 3: continuous planner requests + score-rate arbitration (`logs/kaggle_suite_eval_v6/`, `logs/kaggle_suite_eval_b1/`)
+
+42 games (6 new edge games), 2 minutes, 1 seed. Planner: 3,580 replies (was ~38 per game), 91 unusable,
+0.72 s generation per reply (865 input tokens, 39 output tokens on average).
+
+| split | fast only (kernel B) | fast + planner, score-rate arbitration |
+|---|---|---|
+| train (16) | 0.145 | 0.189 |
+| held-out (8) | 0.197 | 0.193 |
+| edge (18) | 0.257 | 0.232 |
+| all 42 | 0.203 | 0.208 |
+
+* Kernel B's own planner run used the earlier code (one plan per ~15 s): 0.149, discarded.
+* Single-seed noise is large: the fast layer alone scored mine_flags 0.825 and 0.500, garden_wait 0.525 and
+  0.300 in two runs of the same code.
+* Arbitration by trial blocks costs points: in click_targets a planner block lets ten targets escape, the life
+  ends, and the best single life is what counts (0.30 vs 1.0). Replaced by the model's own judgement of the
+  game's pace (fast: reflexes, slow: reading/choosing/typing, menu): majority of its last 5 replies picks who drives.

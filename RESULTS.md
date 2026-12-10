@@ -175,3 +175,18 @@ Both kernels ran the same planner code (same salt), compared with the fast-only 
   conditions is as large as the planner effect, so one seed cannot decide.
 * Next: fast only with 3 seeds and the planner with 2 seeds (`SE_SEEDS`), to compare means against the
   fast layer's own spread.
+
+## Run 6: multi-seed check (`logs/kaggle_suite_eval_v9/`, `logs/kaggle_suite_eval_b4/`)
+
+Fast only, 3 seeds: 0.203, 0.203, 0.203, identical on every game. Planner, 2 seeds: 0.191, 0.214 (mean 0.203).
+
+* The seeds did nothing: the practice games seeded their RNG from a constant and ignored the harness's page
+  seed (`globalThis.__ggaSeed`, from `GGA_SEED`). Every "seed" replayed the same game, and the fast layer
+  is deterministic, so the fast-only runs had no spread to measure. Fixed in `suite/assets/suite/_lib/suite.js`
+  (`S.seed`): the page seed is mixed in. Check: the same random agent on mine_flags shows different screens
+  from step 20 for salts eval0 and eval1 (`evals/*_seedcheck`).
+* Planner vs fast at equal means (0.203 vs 0.203). Consistent planner wins: text_quest 0.25 -> 0.88 / 1.0,
+  typing_words 0.12 -> 1.0 / 0.57, memory_pairs 0 -> 0.19 / 0.19. Consistent losses: lap_timer 0.24 -> 0 / 0,
+  double_tap 1.0 -> 0.72 / 0.73, foreign_menu 1.0 -> 0.43 / 0.32. In foreign_menu the planner made only 9
+  moves, all on the start menu (plans labelled "menu" run in any mode); the game then went another way.
+* Next: the same comparison on seeded games (planner 2 seeds, fast 3 seeds).

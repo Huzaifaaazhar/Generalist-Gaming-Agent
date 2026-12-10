@@ -1,0 +1,126 @@
+{
+ "agent": "seedcheck",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agents/random_agent.py",
+ "suite": "click_targets,mine_flags",
+ "minutes": 0.5,
+ "seeds": 2,
+ "mean_score": 0.35,
+ "results": [
+  {
+   "game": "click_targets",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 91.8,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 149,
+   "speed": 0.53,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.009,
+   "latency_p90_s": 0.018,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 2.4,
+   "tools": {
+    "click": 49,
+    "move": 25,
+    "press_key": 32,
+    "sequence": 18,
+    "skip": 25
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "click_targets",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 91.8,
+   "status": "ok",
+   "score": 0.0125,
+   "raw_best": 1,
+   "steps": 149,
+   "speed": 0.528,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.008,
+   "latency_p90_s": 0.016,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 2.4,
+   "tools": {
+    "click": 49,
+    "move": 25,
+    "press_key": 32,
+    "sequence": 18,
+    "skip": 25
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "mine_flags",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 81.2,
+   "status": "ok",
+   "score": 0.6875,
+   "raw_best": 55,
+   "steps": 149,
+   "speed": 0.65,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.02,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 6.4,
+   "tools": {
+    "click": 41,
+    "move": 27,
+    "press_key": 31,
+    "sequence": 17,
+    "skip": 33
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "mine_flags",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 83.1,
+   "status": "ok",
+   "score": 0.7,
+   "raw_best": 56,
+   "steps": 149,
+   "speed": 0.627,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.011,
+   "latency_p90_s": 0.02,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 6.8,
+   "tools": {
+    "click": 41,
+    "move": 27,
+    "press_key": 31,
+    "sequence": 17,
+    "skip": 33
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  }
+ ]
+}

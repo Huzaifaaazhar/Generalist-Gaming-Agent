@@ -7,6 +7,11 @@
   globalThis.Suite = S;
 
   // ---- seeded RNG (mulberry32); the lockstep clock starts at the same Date every run
+  // the harness seeds every page (GGA_SEED, from the evaluation's salt): mix it in, so each seed is a new game
+  S.seed = function (game) {
+    const h = (typeof globalThis.__ggaSeed === 'number') ? globalThis.__ggaSeed : 0;
+    return ((game.seed || 12345) ^ Math.imul(h, 2654435761)) >>> 0;
+  };
   S.rng = function (seed) {
     let a = seed >>> 0;
     return function () {
@@ -33,7 +38,7 @@
     const st = {
       state: 'menu', score: 0, attempt: 0, t: 0, keys: new Set(), pressed: [], released: [],
       mouse: { x: -1, y: -1, down: false, right: false }, clicks: [], rclicks: [], wheel: 0, typed: [],
-      rng: S.rng(game.seed || 12345), W, H, ctx, canvas, msg: '',
+      rng: S.rng(S.seed(game)), W, H, ctx, canvas, msg: '',
     };
     S.st = st;
 
@@ -88,7 +93,7 @@
     };
     st.start = () => {
       st.state = 'play'; st.score = 0; st.t = 0; st.attempt += 1;
-      st.rng = S.rng((game.seed || 12345) + (game.reseed ? st.attempt * 7919 : 0));
+      st.rng = S.rng(S.seed(game) + (game.reseed ? st.attempt * 7919 : 0));
       game.reset && game.reset(st);
     };
     st.over = msg => { st.state = 'over'; st.msg = msg || 'Game over'; st.overAt = st.t; };

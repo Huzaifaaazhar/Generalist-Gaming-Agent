@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>slide_puzzle</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'SLIDE 8', width: 700, height: 700, bg: '#264653', startHint: 'Click tiles next to the gap to slide them into order 1-8',
+  reset(s) { s.b = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    for (let i = 0; i < 60; i++) { const z = s.b.indexOf(0), n = this.nb(z); const m = n[Math.floor(s.rng() * n.length)]; [s.b[z], s.b[m]] = [s.b[m], s.b[z]]; }
+    s.solved = 0; },
+  nb(z) { const r = Math.floor(z / 3), c = z % 3, o = []; if (r > 0) o.push(z - 3); if (r < 2) o.push(z + 3); if (c > 0) o.push(z - 1); if (c < 2) o.push(z + 1); return o; },
+  update(s) {
+    for (const p of s.clicks) { const c = Math.floor((p.x - 125) / 150), r = Math.floor((p.y - 125) / 150);
+      if (c < 0 || c > 2 || r < 0 || r > 2) continue; const i = r * 3 + c, z = s.b.indexOf(0);
+      if (this.nb(z).includes(i)) [s.b[z], s.b[i]] = [s.b[i], s.b[z]]; }
+    const inPlace = s.b.filter((v, i) => v && v === i + 1).length;
+    if (inPlace === 8) { s.solved += 1; const keep = s.solved; this.reset(s); s.solved = keep; }
+    s.score = s.solved * 10 + inPlace;
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#264653'; c.fillRect(0, 0, 700, 700);
+    s.b.forEach((v, i) => { if (!v) return; const x = 125 + (i % 3) * 150, y = 125 + Math.floor(i / 3) * 150;
+      c.fillStyle = v === i + 1 ? '#2a9d8f' : '#e9c46a'; c.fillRect(x + 4, y + 4, 142, 142); s.text(String(v), x + 75, y + 75, 64, '#000'); }); }
+});
+</script></body></html>

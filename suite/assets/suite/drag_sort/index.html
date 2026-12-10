@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>drag_sort</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const COLS = ['#e63946', '#2a9d8f', '#f4a261'];
+Suite.run({ title: 'SORT IT', width: 1000, height: 625, bg: '#edf2f4', startHint: 'Drag each block into the bin of its colour',
+  reset(s) { s.blocks = []; s.spawn = 0; s.held = null; s.wrong = 0; },
+  update(s, dt) {
+    s.spawn -= dt;
+    if (s.spawn <= 0 && s.blocks.length < 6) { s.blocks.push({ x: 100 + s.rng() * 800, y: 60 + s.rng() * 250, c: Math.floor(s.rng() * 3) }); s.spawn = 1.5; }
+    const m = s.mouse;
+    if (m.down && !s.held) s.held = s.blocks.find(b => s.hit(m, b.x - 35, b.y - 35, 70, 70)) || null;
+    if (s.held && m.down) { s.held.x = m.x; s.held.y = m.y; }
+    if (s.held && !m.down) { const b = s.held; s.held = null;
+      if (b.y > 470) { const bin = Math.floor(b.x / 333.3); if (bin === b.c) s.score += 1; else s.wrong += 1;
+        s.blocks.splice(s.blocks.indexOf(b), 1); } }
+    if (s.wrong >= 5) s.over('Five wrong bins');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#edf2f4'; c.fillRect(0, 0, 1000, 625);
+    COLS.forEach((col, i) => { c.fillStyle = col; c.globalAlpha = 0.35; c.fillRect(i * 333 + 10, 480, 313, 135); c.globalAlpha = 1;
+      c.strokeStyle = col; c.lineWidth = 4; c.strokeRect(i * 333 + 10, 480, 313, 135); });
+    for (const b of s.blocks) { c.fillStyle = COLS[b.c]; c.fillRect(b.x - 35, b.y - 35, 70, 70); }
+    s.text('Wrong: ' + s.wrong + '/5', 900, 25, 22, '#000'); },
+  scoreLabel: 'Sorted'
+});
+</script></body></html>

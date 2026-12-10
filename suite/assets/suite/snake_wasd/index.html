@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>snake_wasd</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'SNAKE (WASD)', width: 720, height: 720, bg: '#081c15', startHint: 'Press Enter. Steer with W A S D (arrow keys do nothing)',
+  startKeys: ['Enter'],
+  reset(s) { s.body = [[10, 10], [9, 10], [8, 10]]; s.dir = [1, 0]; s.nd = [1, 0]; s.acc = 0; s.food = this.put(s); },
+  put(s) { for (;;) { const f = [Math.floor(s.rng() * 24), Math.floor(s.rng() * 24)]; if (!s.body.some(b => b[0] === f[0] && b[1] === f[1])) return f; } },
+  update(s, dt) {
+    const m = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+    for (const k of s.pressed) if (m[k] && (m[k][0] !== -s.dir[0] || m[k][1] !== -s.dir[1])) s.nd = m[k];
+    s.acc += dt; if (s.acc < 0.15) return; s.acc = 0; s.dir = s.nd;
+    const h = [s.body[0][0] + s.dir[0], s.body[0][1] + s.dir[1]];
+    if (h[0] < 0 || h[1] < 0 || h[0] > 23 || h[1] > 23 || s.body.some(b => b[0] === h[0] && b[1] === h[1])) return s.over('Snake crashed');
+    s.body.unshift(h); if (h[0] === s.food[0] && h[1] === s.food[1]) { s.score += 1; s.food = this.put(s); } else s.body.pop();
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#081c15'; c.fillRect(0, 0, 720, 720);
+    c.fillStyle = '#e63946'; c.fillRect(s.food[0] * 30 + 3, s.food[1] * 30 + 3, 24, 24);
+    s.body.forEach((b, i) => { c.fillStyle = i ? '#52b788' : '#b7e4c7'; c.fillRect(b[0] * 30 + 1, b[1] * 30 + 1, 28, 28); }); }
+});
+</script></body></html>

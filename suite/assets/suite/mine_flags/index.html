@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>mine_flags</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'FIELD SWEEP', width: 720, height: 800, bg: '#adb5bd', startHint: 'Left-click to reveal a cell, right-click to flag a mine',
+  reset(s) { const N = 9; s.N = N; s.c = []; for (let i = 0; i < N * N; i++) s.c.push({ m: false, open: false, flag: false });
+    let k = 0; while (k < 10) { const i = Math.floor(s.rng() * N * N); if (!s.c[i].m && i !== 40) { s.c[i].m = true; k++; } }
+    s.boards = s.boards || 0; },
+  cnt(s, i) { const N = s.N, x = i % N, y = Math.floor(i / N); let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < N && b < N && s.c[b * N + a].m) n++; } return n; },
+  open(s, i) { const N = s.N, cell = s.c[i]; if (cell.open || cell.flag) return; cell.open = true; if (cell.m) return s.over('Boom');
+    s.score += 1; if (!this.cnt(s, i)) { const x = i % N, y = Math.floor(i / N); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < N && b < N) this.open(s, b * N + a); } } },
+  cell(s, p) { const x = Math.floor((p.x - 45) / 70), y = Math.floor((p.y - 125) / 70); return x >= 0 && y >= 0 && x < s.N && y < s.N ? y * s.N + x : -1; },
+  update(s) { for (const p of s.clicks) { const i = this.cell(s, p); if (i >= 0) this.open(s, i); if (s.state !== 'play') return; }
+    for (const p of s.rclicks) { const i = this.cell(s, p); if (i >= 0 && !s.c[i].open) s.c[i].flag = !s.c[i].flag; }
+    if (s.c.every(c => c.m || c.open)) { const keep = s.score + 10; this.reset(s); s.score = keep; } },
+  draw(s) { const c = s.ctx; c.fillStyle = '#adb5bd'; c.fillRect(0, 0, 720, 800); s.text('10 mines', 360, 90, 26, '#000');
+    s.c.forEach((cell, i) => { const x = 45 + (i % s.N) * 70, y = 125 + Math.floor(i / s.N) * 70;
+      c.fillStyle = cell.open ? (cell.m ? '#d00000' : '#e9ecef') : '#6c757d'; c.fillRect(x + 2, y + 2, 66, 66);
+      if (cell.open && !cell.m) { const n = this.cnt(s, i); if (n) s.text(String(n), x + 35, y + 35, 30, ['', '#0057e7', '#008000', '#d00000', '#3c096c', '#800000'][n] || '#000'); }
+      if (cell.flag) s.text('⚑', x + 35, y + 35, 34, '#d00000'); }); }
+});
+</script></body></html>

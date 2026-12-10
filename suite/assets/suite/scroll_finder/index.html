@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>scroll_finder</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'DEEP SCROLL', width: 800, height: 600, bg: '#fefae0', hud: false,
+  startHint: 'Scroll the mouse wheel down the long page to find the gold chest, then click it',
+  reset(s) { s.view = 0; s.place(); s.timer = 60; },
+  update(s, dt) {
+    s.view = Math.max(0, Math.min(5400, s.view + s.wheel));
+    if (s.key('PageDown')) s.view = Math.min(5400, s.view + 600 * dt); if (s.key('PageUp')) s.view = Math.max(0, s.view - 600 * dt);
+    for (const p of s.clicks) if (Math.hypot(p.x - s.cx, p.y + s.view - s.cy) < 40) { s.score += 1; s.timer += 15; s.place(); }
+    s.timer -= dt; if (s.timer <= 0) s.over('Time up');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#fefae0'; c.fillRect(0, 0, 800, 600);
+    for (let i = Math.floor(s.view / 150); i < (s.view + 600) / 150; i++) { c.fillStyle = i % 2 ? '#e9edc9' : '#ccd5ae'; c.fillRect(0, i * 150 - s.view, 780, 150); s.text('section ' + i, 80, i * 150 - s.view + 20, 16, '#666'); }
+    c.fillStyle = '#d4a017'; c.fillRect(s.cx - 35, s.cy - s.view - 25, 70, 50); c.fillStyle = '#7f5539'; c.fillRect(s.cx - 35, s.cy - s.view - 5, 70, 8);
+    c.fillStyle = '#999'; c.fillRect(782, 0, 18, 600); c.fillStyle = '#333'; c.fillRect(782, s.view / 6000 * 600, 18, 60);
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, 0, 300, 40); s.text('Chests: ' + s.score + '   Time: ' + Math.ceil(s.timer), 150, 20, 20, '#fff'); }
+});
+Suite.st.place = function () { const s = Suite.st; s.cx = 80 + s.rng() * 620; s.cy = 300 + s.rng() * 5600; };
+</script></body></html>

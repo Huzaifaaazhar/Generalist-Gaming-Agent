@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>math_entry</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'QUICK SUMS', width: 800, height: 500, bg: '#003049', startHint: 'Type the answer with the number keys and press Enter',
+  reset(s) { this.q(s); s.buf = ''; s.timer = 45; },
+  q(s) { s.a = 2 + Math.floor(s.rng() * 30); s.b = 2 + Math.floor(s.rng() * 30); s.op = s.rng() < 0.5 ? '+' : '-'; if (s.op === '-' && s.b > s.a) [s.a, s.b] = [s.b, s.a]; },
+  update(s, dt) {
+    for (const ch of s.typed) if (/[0-9]/.test(ch) && s.buf.length < 4) s.buf += ch;
+    if (s.pressed.includes('Backspace')) s.buf = s.buf.slice(0, -1);
+    if (s.pressed.includes('Enter') && s.buf) { const ans = s.op === '+' ? s.a + s.b : s.a - s.b;
+      if (Number(s.buf) === ans) { s.score += 1; s.timer += 3; } else s.timer -= 5; s.buf = ''; this.q(s); }
+    s.timer -= dt; if (s.timer <= 0) s.over('Time up'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#003049'; c.fillRect(0, 0, 800, 500);
+    s.text(s.a + ' ' + s.op + ' ' + s.b + ' = ?', 400, 180, 70, '#fcbf49'); c.fillStyle = '#fff'; c.fillRect(250, 280, 300, 70);
+    s.text(s.buf || ' ', 400, 315, 50, '#000'); s.text('Time ' + Math.ceil(s.timer), 700, 25, 22, '#fff'); }
+});
+</script></body></html>

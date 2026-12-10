@@ -11,3 +11,5 @@ kaggle.json
 .env
 .venv/
 refs/
+suite_root/
+evals/*/

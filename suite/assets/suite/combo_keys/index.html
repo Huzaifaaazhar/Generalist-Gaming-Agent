@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>combo_keys</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: chords with Shift and short key sequences under a timer.
+Suite.run({ title: 'COMBO DOJO', width: 900, height: 560, bg: '#370617', startHint: 'Press Enter. Perform each shown combo before the bar runs out',
+  startKeys: ['Enter'],
+  combos: [['j'], ['k'], ['Shift+j'], ['Shift+k'], ['j', 'k'], ['ArrowDown', 'j'], ['ArrowRight', 'ArrowRight', 'k'], ['Shift+l'], ['l', 'l']],
+  reset(s) { this.next(s); s.fails = 0; },
+  next(s) { s.cur = this.combos[Math.floor(s.rng() * this.combos.length)]; s.i = 0; s.left = 4; },
+  update(s, dt) {
+    for (const k of s.pressed) { if (k === 'Shift') continue;
+      const name = (s.key('Shift') && k.length === 1) ? 'Shift+' + k : k;
+      if (name === s.cur[s.i]) { s.i += 1; if (s.i === s.cur.length) { s.score += s.cur.length; this.next(s); } }
+      else { s.i = 0; } }
+    s.left -= dt; if (s.left <= 0) { s.fails += 1; this.next(s); if (s.fails >= 5) s.over('Too slow'); } },
+  draw(s) { const c = s.ctx; c.fillStyle = '#370617'; c.fillRect(0, 0, 900, 560);
+    s.cur.forEach((k, i) => s.text(k, 450 + (i - (s.cur.length - 1) / 2) * 220, 250, 44, i < s.i ? '#52b788' : '#ffba08'));
+    c.fillStyle = '#6a040f'; c.fillRect(150, 380, 600, 24); c.fillStyle = '#e85d04'; c.fillRect(150, 380, 600 * s.left / 4, 24);
+    s.text('Fails ' + s.fails + '/5', 800, 25, 22, '#fff'); }
+});
+</script></body></html>

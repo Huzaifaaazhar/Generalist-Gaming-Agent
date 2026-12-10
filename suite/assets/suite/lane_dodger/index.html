@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>lane_dodger</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'LANE DODGER', width: 800, height: 450, bg: '#222',
+  reset(s) { s.lane = 1; s.obs = []; s.spawn = 0; s.speed = 200; },
+  update(s, dt) {
+    if (s.pressed.includes('ArrowLeft')) s.lane = Math.max(0, s.lane - 1);
+    if (s.pressed.includes('ArrowRight')) s.lane = Math.min(3, s.lane + 1);
+    s.speed += dt * 6; s.score += dt * s.speed / 20;
+    s.spawn -= dt;
+    if (s.spawn <= 0) { s.obs.push({ lane: Math.floor(s.rng() * 4), y: -40 }); s.spawn = Math.max(0.35, 1.2 - s.t / 60); }
+    for (const o of s.obs) { o.y += s.speed * dt; if (o.lane === s.lane && o.y > 370 && o.y < 430) s.over('Crashed'); }
+    s.obs = s.obs.filter(o => o.y < 500);
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#333'; c.fillRect(0, 0, 800, 450);
+    for (let i = 1; i < 4; i++) { c.fillStyle = '#888'; for (let y = (s.t * s.speed) % 40 - 40; y < 450; y += 40) c.fillRect(200 * i - 2, y, 4, 20); }
+    c.fillStyle = '#e94560'; for (const o of s.obs) c.fillRect(o.lane * 200 + 60, o.y - 25, 80, 50);
+    c.fillStyle = '#4ecca3'; c.fillRect(s.lane * 200 + 70, 380, 60, 45); }
+});
+</script></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>mystery_clicks</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: the brief is vague. Hidden rule: blue shapes give points, red shapes cost points, grey ones do nothing.
+Suite.run({ title: '???', width: 1000, height: 625, bg: '#e5e5e5', startHint: 'Click anywhere to begin', autostart: false,
+  menu(s) { const c = s.ctx; c.fillStyle = '#e5e5e5'; c.fillRect(0, 0, 1000, 625); s.text('???', 500, 260, 80, '#333'); s.text('click anywhere', 500, 380, 26, '#666'); if (s.clicks.length) s.start(); },
+  reset(s) { s.items = []; s.spawn = 0; s.timer = 60; s.points = 0; },
+  update(s, dt) {
+    s.spawn -= dt; if (s.spawn <= 0) { s.items.push({ x: 60 + s.rng() * 880, y: 80 + s.rng() * 500, k: Math.floor(s.rng() * 3), t: 4, sq: s.rng() < 0.5 }); s.spawn = 0.5; }
+    for (const p of s.clicks) { const i = s.items.findIndex(o => Math.hypot(o.x - p.x, o.y - p.y) < 35); if (i < 0) continue;
+      const o = s.items.splice(i, 1)[0]; s.points += [3, -5, 0][o.k]; }
+    for (const o of s.items) o.t -= dt; s.items = s.items.filter(o => o.t > 0);
+    s.score = Math.max(0, s.points); s.timer -= dt; if (s.timer <= 0) s.over('Round over'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#e5e5e5'; c.fillRect(0, 0, 1000, 625);
+    for (const o of s.items) { c.fillStyle = ['#1d4ed8', '#dc2626', '#9ca3af'][o.k]; if (o.sq) c.fillRect(o.x - 30, o.y - 30, 60, 60); else { c.beginPath(); c.arc(o.x, o.y, 32, 0, 7); c.fill(); } }
+    s.text(String(Math.ceil(s.timer)), 950, 25, 22, '#333'); }
+});
+</script></body></html>

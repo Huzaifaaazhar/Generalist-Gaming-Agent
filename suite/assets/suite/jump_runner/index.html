@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>jump_runner</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'GAP RUNNER', width: 900, height: 500, bg: '#87ceeb', startHint: 'Press Enter to run', startKeys: ['Enter'],
+  reset(s) { s.y = 380; s.vy = 0; s.ground = true; s.gaps = [{ x: 900, w: 90 }]; s.dist = 0; },
+  update(s, dt) {
+    const v = 260 + s.t * 3;
+    if ((s.pressed.includes(' ') || s.pressed.includes('ArrowUp')) && s.ground) { s.vy = -560; s.ground = false; }
+    s.vy += 1500 * dt; s.y += s.vy * dt;
+    const overGap = s.gaps.some(g => 150 > g.x && 150 < g.x + g.w);
+    if (s.y >= 380 && !overGap && s.vy >= 0 && s.y < 400) { s.y = 380; s.vy = 0; s.ground = true; }
+    if (s.y > 520) s.over('Fell in a gap');
+    for (const g of s.gaps) g.x -= v * dt;
+    s.gaps = s.gaps.filter(g => g.x + g.w > 0);
+    const lastG = s.gaps[s.gaps.length - 1];
+    if (!lastG || lastG.x < 900 - (300 + s.rng() * 300)) s.gaps.push({ x: 920, w: 70 + s.rng() * 70 });
+    s.score += v * dt / 50;
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#87ceeb'; c.fillRect(0, 0, 900, 500);
+    c.fillStyle = '#5d4037'; c.fillRect(0, 410, 900, 90); c.fillStyle = '#87ceeb';
+    for (const g of s.gaps) c.fillRect(g.x, 410, g.w, 90);
+    c.fillStyle = '#d62828'; c.fillRect(130, s.y - 10, 40, 40); }
+});
+</script></body></html>

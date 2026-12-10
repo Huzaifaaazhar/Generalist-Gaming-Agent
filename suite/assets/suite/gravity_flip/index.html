@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>gravity_flip</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'FLIP RUN', width: 960, height: 540, bg: '#22223b', startHint: 'Press Space to start. Space flips gravity; dodge the spikes',
+  startKeys: [' '], restartKeys: [' '],
+  reset(s) { s.y = 470; s.vy = 0; s.g = 1; s.sp = []; s.spawn = 1; },
+  update(s, dt) {
+    if (s.pressed.includes(' ')) s.g *= -1;
+    s.vy += 2200 * s.g * dt; s.y += s.vy * dt;
+    if (s.y > 470) { s.y = 470; s.vy = 0; } if (s.y < 70) { s.y = 70; s.vy = 0; }
+    const v = 320 + s.t * 4; s.spawn -= dt;
+    if (s.spawn <= 0) { s.sp.push({ x: 980, top: s.rng() < 0.5 }); s.spawn = 0.6 + s.rng() * 0.9; }
+    for (const p of s.sp) { p.x -= v * dt; if (Math.abs(p.x - 200) < 30 && (p.top ? s.y < 140 : s.y > 400)) s.over('Spiked'); }
+    s.sp = s.sp.filter(p => p.x > -40); s.score += dt * 5; },
+  draw(s) { const c = s.ctx; c.fillStyle = '#22223b'; c.fillRect(0, 0, 960, 540); c.fillStyle = '#4a4e69'; c.fillRect(0, 0, 960, 50); c.fillRect(0, 490, 960, 50);
+    c.fillStyle = '#f2e9e4'; for (const p of s.sp) { c.beginPath(); if (p.top) { c.moveTo(p.x - 25, 50); c.lineTo(p.x + 25, 50); c.lineTo(p.x, 130); } else { c.moveTo(p.x - 25, 490); c.lineTo(p.x + 25, 490); c.lineTo(p.x, 410); } c.fill(); }
+    c.fillStyle = '#c9ada7'; c.fillRect(180, s.y - 20, 40, 40); }
+});
+</script></body></html>

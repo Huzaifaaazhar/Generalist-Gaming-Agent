@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>simon_colors</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+const PADS = [['#d00000', 150, 150], ['#008000', 450, 150], ['#0057e7', 150, 450], ['#ffa700', 450, 450]];
+Suite.run({ title: 'ECHO PADS', width: 800, height: 800, bg: '#111', startHint: 'Watch the pads light up, then click them in the same order',
+  reset(s) { s.seq = []; this.grow(s); },
+  grow(s) { s.seq.push(Math.floor(s.rng() * 4)); s.show = 0; s.showT = 0.8; s.input = 0; s.mode = 'show'; },
+  update(s, dt) {
+    if (s.mode === 'show') { s.showT -= dt; if (s.showT <= 0) { s.show += 1; s.showT = 0.7; if (s.show >= s.seq.length) { s.mode = 'input'; s.flash = -1; } } return; }
+    for (const p of s.clicks) { const i = PADS.findIndex(([, x, y]) => s.hit(p, x, y, 200, 200)); if (i < 0) continue;
+      s.flash = i; s.flashT = 0.2;
+      if (i !== s.seq[s.input]) return s.over('Wrong pad');
+      s.input += 1; if (s.input === s.seq.length) { s.score = s.seq.length; this.grow(s); return; } }
+    if (s.flashT > 0) s.flashT -= dt;
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#111'; c.fillRect(0, 0, 800, 800);
+    const lit = s.mode === 'show' && s.showT < 0.5 ? s.seq[s.show] : (s.flashT > 0 ? s.flash : -1);
+    PADS.forEach(([col, x, y], i) => { c.globalAlpha = i === lit ? 1 : 0.3; c.fillStyle = col; c.fillRect(x, y, 200, 200); }); c.globalAlpha = 1;
+    s.text(s.mode === 'show' ? 'WATCH' : 'YOUR TURN', 400, 400, 30, '#fff'); }
+});
+</script></body></html>

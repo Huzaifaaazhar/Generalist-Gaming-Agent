@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>charge_launch</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'CHARGE SHOT', width: 1000, height: 500, bg: '#caf0f8', startHint: 'Hold the mouse button to charge, release to launch at the flag',
+  reset(s) { s.charge = 0; s.ball = null; s.tries = 10; s.target = 400 + s.rng() * 500; },
+  update(s, dt) {
+    if (!s.ball) { if (s.mouse.down) s.charge = Math.min(1, s.charge + dt * 0.5);
+      else if (s.charge > 0) { s.ball = { x: 60, y: 420, vx: 120 + s.charge * 700, vy: -(200 + s.charge * 300) }; s.charge = 0; s.tries -= 1; } }
+    else { const b = s.ball; b.vy += 400 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.y >= 420) { const d = Math.abs(b.x - s.target); if (d < 30) s.score += 3; else if (d < 80) s.score += 1;
+        s.ball = null; s.target = 400 + s.rng() * 500; if (s.tries <= 0) s.over('Out of shots'); } }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#caf0f8'; c.fillRect(0, 0, 1000, 500); c.fillStyle = '#52b788'; c.fillRect(0, 430, 1000, 70);
+    c.fillStyle = '#d00000'; c.fillRect(s.target - 3, 340, 6, 90); c.fillRect(s.target, 340, 40, 25);
+    c.fillStyle = '#ffba08'; c.fillRect(s.target - 30, 428, 60, 6);
+    c.fillStyle = '#03045e'; c.fillRect(40, 400, 40, 30);
+    if (s.ball) { c.fillStyle = '#000'; c.beginPath(); c.arc(s.ball.x, s.ball.y, 10, 0, 7); c.fill(); }
+    c.fillStyle = '#333'; c.fillRect(40, 460, 200, 20); c.fillStyle = '#f48c06'; c.fillRect(40, 460, 200 * s.charge, 20);
+    s.text('Shots left: ' + s.tries, 880, 25, 22, '#000'); }
+});
+</script></body></html>

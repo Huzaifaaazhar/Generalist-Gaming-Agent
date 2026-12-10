@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>mirror_walk</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: the arrow keys are mirrored (left moves right, up moves down). The brief does not say so.
+Suite.run({ title: 'MIRROR GARDEN', width: 800, height: 800, bg: '#1b4332', startHint: 'Press Enter, then collect the coins',
+  startKeys: ['Enter'],
+  reset(s) { s.x = 400; s.y = 400; s.coin = this.put(s); s.timer = 30; },
+  put(s) { return [60 + s.rng() * 680, 60 + s.rng() * 680]; },
+  update(s, dt) { const v = 260;
+    if (s.key('ArrowLeft')) s.x += v * dt; if (s.key('ArrowRight')) s.x -= v * dt; if (s.key('ArrowUp')) s.y += v * dt; if (s.key('ArrowDown')) s.y -= v * dt;
+    s.x = Math.max(15, Math.min(785, s.x)); s.y = Math.max(15, Math.min(785, s.y));
+    if (Math.hypot(s.x - s.coin[0], s.y - s.coin[1]) < 35) { s.score += 1; s.timer += 5; s.coin = this.put(s); }
+    s.timer -= dt; if (s.timer <= 0) s.over('Time up'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#1b4332'; c.fillRect(0, 0, 800, 800);
+    c.fillStyle = '#ffd60a'; c.beginPath(); c.arc(s.coin[0], s.coin[1], 18, 0, 7); c.fill();
+    c.fillStyle = '#f1faee'; c.fillRect(s.x - 15, s.y - 15, 30, 30); s.text('Time ' + Math.ceil(s.timer), 720, 25, 22, '#fff'); }
+});
+</script></body></html>

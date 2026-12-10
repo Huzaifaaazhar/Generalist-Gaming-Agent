@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>rhythm_tap</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'BEAT LINE', width: 800, height: 500, bg: '#10002b', startHint: 'Press Space when a note crosses the white bar',
+  reset(s) { s.notes = []; s.next = 1; s.miss = 0; s.combo = 0; },
+  update(s, dt) {
+    s.next -= dt; if (s.next <= 0) { s.notes.push({ x: 820 }); s.next = [0.5, 0.75, 1.0][Math.floor(s.rng() * 3)]; }
+    for (const n of s.notes) n.x -= 300 * dt;
+    if (s.pressed.includes(' ')) { const i = s.notes.findIndex(n => Math.abs(n.x - 150) < 30);
+      if (i >= 0) { s.combo += 1; s.score += 1 + Math.floor(s.combo / 10); s.notes.splice(i, 1); } else { s.combo = 0; s.miss += 1; } }
+    const passed = s.notes.filter(n => n.x < 110).length; if (passed) { s.miss += passed; s.combo = 0; }
+    s.notes = s.notes.filter(n => n.x >= 110);
+    if (s.miss >= 15) s.over('Lost the beat');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#10002b'; c.fillRect(0, 0, 800, 500); c.fillStyle = '#3c096c'; c.fillRect(0, 220, 800, 60);
+    c.fillStyle = '#fff'; c.fillRect(145, 200, 10, 100); c.fillStyle = '#ff9e00'; for (const n of s.notes) { c.beginPath(); c.arc(n.x, 250, 22, 0, 7); c.fill(); }
+    s.text('Miss ' + s.miss + '/15   Combo ' + s.combo, 600, 30, 22, '#fff'); }
+});
+</script></body></html>

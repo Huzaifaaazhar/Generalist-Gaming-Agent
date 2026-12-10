@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>menu_gauntlet</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// The game sits behind three menu screens; game over returns to the first one.
+Suite.run({ title: 'STAR HARBOR', width: 1000, height: 625, bg: '#2b2d42',
+  menu(s) { const c = s.ctx; s.page = s.page || 0; c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 1000, 625);
+    if (s.page === 0) { s.text('STAR HARBOR', 500, 150, 60, '#edf2f4'); if (s.button('NEW GAME', 400, 300, 200, 60, '#8d99ae')) s.page = 1;
+      s.button('OPTIONS', 400, 390, 200, 60, '#555'); }
+    else if (s.page === 1) { s.text('Choose a ship', 500, 120, 40, '#edf2f4');
+      ['SCOUT', 'HAULER', 'RAIDER'].forEach((n, i) => { if (s.button(n, 170 + i * 250, 250, 160, 120, ['#457b9d', '#e76f51', '#2a9d8f'][i])) { s.ship = i; s.page = 2; } }); }
+    else if (s.page === 2) { s.text('Ready? Press Enter to launch', 500, 260, 40, '#edf2f4');
+      if (s.button('BACK', 40, 540, 140, 50, '#555')) s.page = 1; if (s.pressed.includes('Enter')) { s.page = 0; s.start(); } } },
+  reset(s) { s.x = 500; s.y = 312; s.stars = []; s.rocks = []; s.spawn = 0; },
+  update(s, dt) { const v = 300;
+    if (s.key('ArrowLeft')) s.x -= v * dt; if (s.key('ArrowRight')) s.x += v * dt; if (s.key('ArrowUp')) s.y -= v * dt; if (s.key('ArrowDown')) s.y += v * dt;
+    s.x = Math.max(20, Math.min(980, s.x)); s.y = Math.max(20, Math.min(605, s.y));
+    s.spawn -= dt; if (s.spawn <= 0) { s.stars.push({ x: s.rng() * 960 + 20, y: s.rng() * 585 + 20, t: 6 }); if (s.rng() < 0.6) s.rocks.push({ x: 1020, y: s.rng() * 625, v: 120 + s.rng() * 160 }); s.spawn = 0.8; }
+    for (const st of s.stars) { st.t -= dt; if (Math.hypot(st.x - s.x, st.y - s.y) < 30) { st.t = -1; s.score += 1; } }
+    s.stars = s.stars.filter(st => st.t > 0);
+    for (const r of s.rocks) { r.x -= r.v * dt; if (Math.hypot(r.x - s.x, r.y - s.y) < 32) s.over('Hit a rock'); }
+    s.rocks = s.rocks.filter(r => r.x > -40); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#0d1b2a'; c.fillRect(0, 0, 1000, 625);
+    c.fillStyle = '#ffd60a'; for (const st of s.stars) s.text('★', st.x, st.y, 30, '#ffd60a');
+    c.fillStyle = '#8d99ae'; for (const r of s.rocks) { c.beginPath(); c.arc(r.x, r.y, 20, 0, 7); c.fill(); }
+    c.fillStyle = ['#457b9d', '#e76f51', '#2a9d8f'][s.ship || 0]; c.beginPath(); c.moveTo(s.x + 18, s.y); c.lineTo(s.x - 14, s.y - 13); c.lineTo(s.x - 14, s.y + 13); c.fill(); },
+  overScreen(s) { const c = s.ctx; c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 1000, 625); s.text(s.msg + ' - final ' + s.score, 500, 250, 40, '#ef233c');
+    if (s.button('MAIN MENU', 400, 350, 200, 60, '#8d99ae')) s.state = 'menu'; }
+});
+</script></body></html>

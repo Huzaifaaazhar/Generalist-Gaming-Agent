@@ -1,0 +1,461 @@
+{
+ "comment": "Practice suite: original games for local evaluation. Merged with the dataset's games.json by scripts/make_suite_root.py.",
+ "games": {
+  "lane_dodger": {
+   "title": "Lane Dodger",
+   "genre": "Racing",
+   "description": "Drive down a four-lane road and avoid the red blocks. Score is distance driven.",
+   "controls": "Click START or press Enter. Tap Left/Right arrow to change lane.",
+   "entry": "suite/lane_dodger/index.html",
+   "viewport": [
+    1280,
+    720
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 300,
+    "floor": 0
+   }
+  },
+  "click_targets": {
+   "title": "Target Pop",
+   "genre": "Action",
+   "description": "Pop targets before they shrink away. Score is targets popped; ten misses end the round.",
+   "controls": "Click START. Click the targets.",
+   "entry": "suite/click_targets/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 80,
+    "floor": 0
+   }
+  },
+  "jump_runner": {
+   "title": "Gap Runner",
+   "genre": "Platformer",
+   "description": "Run across the ground and jump over the gaps. Score is distance.",
+   "controls": "Press Enter to start. Space or Up arrow jumps.",
+   "entry": "suite/jump_runner/index.html",
+   "viewport": [
+    1600,
+    900
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 150,
+    "floor": 0
+   }
+  },
+  "memory_pairs": {
+   "title": "Memory Pairs",
+   "genre": "Puzzle",
+   "description": "Flip cards to find matching pairs. Score is pairs found.",
+   "controls": "Click START, then click cards (two at a time).",
+   "entry": "suite/memory_pairs/index.html",
+   "viewport": [
+    1000,
+    750
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 16,
+    "floor": 0
+   }
+  },
+  "slide_puzzle": {
+   "title": "Slide 8",
+   "genre": "Puzzle",
+   "description": "Slide the numbered tiles into order 1 to 8 with the gap last. Score is ten per solved board plus tiles currently in place.",
+   "controls": "Click START. Click a tile next to the gap to slide it.",
+   "entry": "suite/slide_puzzle/index.html",
+   "viewport": [
+    800,
+    800
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 30,
+    "floor": 0
+   }
+  },
+  "typing_words": {
+   "title": "Type Rush",
+   "genre": "Typing",
+   "description": "Type the falling words before they hit the floor. Score is letters typed in finished words.",
+   "controls": "Press Enter to start, then type letters.",
+   "entry": "suite/typing_words/index.html",
+   "viewport": [
+    1600,
+    900
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 120,
+    "floor": 0
+   }
+  },
+  "drag_sort": {
+   "title": "Sort It",
+   "genre": "Puzzle",
+   "description": "Drag coloured blocks into the bin of the same colour. Score is blocks sorted correctly; five wrong bins end the round.",
+   "controls": "Click START. Drag blocks with the left mouse button.",
+   "entry": "suite/drag_sort/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "scroll_finder": {
+   "title": "Deep Scroll",
+   "genre": "Exploration",
+   "description": "A very long page hides a gold chest. Find and click chests before time runs out. Score is chests found.",
+   "controls": "Click START. Scroll with the mouse wheel; click the chest.",
+   "entry": "suite/scroll_finder/index.html",
+   "viewport": [
+    1000,
+    750
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 10,
+    "floor": 0
+   }
+  },
+  "rhythm_tap": {
+   "title": "Beat Line",
+   "genre": "Rhythm",
+   "description": "Hit the notes as they cross the white bar. Score grows with hits and combos.",
+   "controls": "Click START or press Enter. Press Space on the beat.",
+   "entry": "suite/rhythm_tap/index.html",
+   "viewport": [
+    1280,
+    800
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 200,
+    "floor": 0
+   }
+  },
+  "coin_clicker": {
+   "title": "Coin Baron",
+   "genre": "Idle",
+   "description": "Earn coins by clicking and buy upgrades. Score is total coins earned.",
+   "controls": "Click START. Click the coin; click shop items to buy.",
+   "entry": "suite/coin_clicker/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 2000,
+    "floor": 0
+   }
+  },
+  "snake_wasd": {
+   "title": "Snake",
+   "genre": "Arcade",
+   "description": "Guide the snake to eat red food without crashing. Score is food eaten.",
+   "controls": "Press Enter to start. W A S D steer.",
+   "entry": "suite/snake_wasd/index.html",
+   "viewport": [
+    900,
+    900
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 30,
+    "floor": 0
+   }
+  },
+  "charge_launch": {
+   "title": "Charge Shot",
+   "genre": "Sports",
+   "description": "Launch the ball so it lands on the flag. Score: 3 for a near hit, 1 for close.",
+   "controls": "Click START. Hold the left mouse button to charge, release to launch.",
+   "entry": "suite/charge_launch/index.html",
+   "viewport": [
+    1600,
+    800
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 20,
+    "floor": 0
+   }
+  },
+  "maze_steps": {
+   "title": "Maze Steps",
+   "genre": "Puzzle",
+   "description": "Walk to the green exit of each maze. Score is mazes solved plus progress in the current one.",
+   "controls": "Press an arrow key to begin. Arrow keys move one cell per press.",
+   "entry": "suite/maze_steps/index.html",
+   "viewport": [
+    900,
+    900
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 5,
+    "floor": 0
+   }
+  },
+  "simon_colors": {
+   "title": "Echo Pads",
+   "genre": "Memory",
+   "description": "Repeat the sequence of lit pads. Score is the longest sequence repeated.",
+   "controls": "Click START. Watch, then click the pads in order.",
+   "entry": "suite/simon_colors/index.html",
+   "viewport": [
+    900,
+    900
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 10,
+    "floor": 0
+   }
+  },
+  "paddle_mouse": {
+   "title": "Brick Break",
+   "genre": "Arcade",
+   "description": "Bounce the ball with the paddle to break bricks. Score is bricks broken.",
+   "controls": "Click START. Move the mouse to move the paddle.",
+   "entry": "suite/paddle_mouse/index.html",
+   "viewport": [
+    1000,
+    750
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "menu_gauntlet": {
+   "title": "Star Harbor",
+   "genre": "Action",
+   "description": "Fly a ship collecting stars and dodging rocks. Score is stars collected.",
+   "controls": "Use the menus to start a game. Arrow keys fly.",
+   "entry": "suite/menu_gauntlet/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_train",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 40,
+    "floor": 0
+   }
+  },
+  "mirror_walk": {
+   "title": "Mirror Garden",
+   "genre": "Adventure",
+   "description": "Collect coins in the garden before time runs out. Score is coins collected.",
+   "controls": "Press Enter. Arrow keys move.",
+   "entry": "suite/mirror_walk/index.html",
+   "viewport": [
+    900,
+    900
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 15,
+    "floor": 0
+   }
+  },
+  "gravity_flip": {
+   "title": "Flip Run",
+   "genre": "Runner",
+   "description": "Run through a corridor of spikes. Score is time survived.",
+   "controls": "Space starts and flips gravity.",
+   "entry": "suite/gravity_flip/index.html",
+   "viewport": [
+    1600,
+    900
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 100,
+    "floor": 0
+   }
+  },
+  "math_entry": {
+   "title": "Quick Sums",
+   "genre": "Quiz",
+   "description": "Answer arithmetic questions quickly. Score is correct answers.",
+   "controls": "Click START. Type digits, Enter submits.",
+   "entry": "suite/math_entry/index.html",
+   "viewport": [
+    1280,
+    800
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 25,
+    "floor": 0
+   }
+  },
+  "mine_flags": {
+   "title": "Field Sweep",
+   "genre": "Puzzle",
+   "description": "Reveal safe cells and avoid mines. Score is safe cells revealed, plus ten per cleared field.",
+   "controls": "Click START. Left-click reveals, right-click flags.",
+   "entry": "suite/mine_flags/index.html",
+   "viewport": [
+    900,
+    1000
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 80,
+    "floor": 0
+   }
+  },
+  "garden_wait": {
+   "title": "Slow Garden",
+   "genre": "Simulation",
+   "description": "Grow and harvest flowers. Score is flowers harvested.",
+   "controls": "Click START. Click plots.",
+   "entry": "suite/garden_wait/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 40,
+    "floor": 0
+   }
+  },
+  "turret_defense": {
+   "title": "Hold the Gate",
+   "genre": "Strategy",
+   "description": "Build turrets to stop creeps reaching the gate. Score is seconds the gate stands.",
+   "controls": "Click START. Click grass to build.",
+   "entry": "suite/turret_defense/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 300,
+    "floor": 0
+   }
+  },
+  "combo_keys": {
+   "title": "Combo Dojo",
+   "genre": "Fighting",
+   "description": "Perform the combos shown on screen in time. Score is combo keys landed.",
+   "controls": "Press Enter. Keyboard.",
+   "entry": "suite/combo_keys/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  },
+  "mystery_clicks": {
+   "title": "???",
+   "genre": "Unknown",
+   "description": "Score points.",
+   "controls": "Mouse.",
+   "entry": "suite/mystery_clicks/index.html",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_holdout",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   }
+  }
+ }
+}

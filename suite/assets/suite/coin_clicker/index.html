@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>coin_clicker</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'COIN BARON', width: 1000, height: 625, bg: '#283618', startHint: 'Click the coin to earn; buy upgrades in the shop',
+  scoreLabel: 'Earned',
+  reset(s) { s.cash = 0; s.per = 1; s.auto = 0; s.cost1 = 15; s.cost2 = 40; },
+  update(s, dt) {
+    const earn = v => { s.cash += v; s.score += v; };
+    for (const p of s.clicks) {
+      if (Math.hypot(p.x - 300, p.y - 330) < 120) earn(s.per);
+      if (s.hit(p, 620, 220, 330, 90) && s.cash >= s.cost1) { s.cash -= s.cost1; s.per += 1; s.cost1 = Math.ceil(s.cost1 * 1.6); }
+      if (s.hit(p, 620, 360, 330, 90) && s.cash >= s.cost2) { s.cash -= s.cost2; s.auto += 1; s.cost2 = Math.ceil(s.cost2 * 1.7); }
+    }
+    earn(s.auto * dt);
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#283618'; c.fillRect(0, 0, 1000, 625);
+    c.fillStyle = '#ffd60a'; c.beginPath(); c.arc(300, 330, 120, 0, 7); c.fill(); s.text('$', 300, 330, 120, '#b08900');
+    s.text('Cash: ' + Math.floor(s.cash), 300, 140, 34, '#fff');
+    const can1 = s.cash >= s.cost1, can2 = s.cash >= s.cost2;
+    c.fillStyle = can1 ? '#606c38' : '#444'; c.fillRect(620, 220, 330, 90); s.text('Bigger click (+1)  $' + s.cost1, 785, 265, 22, '#fff');
+    c.fillStyle = can2 ? '#606c38' : '#444'; c.fillRect(620, 360, 330, 90); s.text('Robot miner (+1/s)  $' + s.cost2, 785, 405, 22, '#fff');
+    s.text('SHOP', 785, 180, 30, '#fefae0'); s.text('per click ' + s.per + ' | per second ' + s.auto, 300, 520, 22, '#ddd'); }
+});
+</script></body></html>

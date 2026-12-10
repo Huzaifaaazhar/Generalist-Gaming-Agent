@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>garden_wait</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: delayed reward. Clicking a ripe plant pays; clicking an unripe one destroys it.
+Suite.run({ title: 'SLOW GARDEN', width: 1000, height: 625, bg: '#6b4226', startHint: 'Click an empty plot to plant. Harvest only when the flower is fully grown',
+  scoreLabel: 'Harvested',
+  reset(s) { s.plots = []; for (let i = 0; i < 8; i++) s.plots.push({ x: 90 + (i % 4) * 220, y: 140 + Math.floor(i / 4) * 230, g: -1 }); },
+  update(s, dt) {
+    for (const p of s.plots) if (p.g >= 0) p.g = Math.min(1, p.g + dt / 8);
+    for (const m of s.clicks) { const p = s.plots.find(p => s.hit(m, p.x, p.y, 160, 160)); if (!p) continue;
+      if (p.g < 0) p.g = 0; else if (p.g >= 1) { s.score += 1; p.g = -1; } else p.g = -1; } },
+  draw(s) { const c = s.ctx; c.fillStyle = '#6b4226'; c.fillRect(0, 0, 1000, 625);
+    for (const p of s.plots) { c.fillStyle = '#3e2723'; c.fillRect(p.x, p.y, 160, 160);
+      if (p.g >= 0) { c.fillStyle = '#2d6a4f'; c.fillRect(p.x + 77, p.y + 150 - 120 * p.g, 6, 120 * p.g);
+        if (p.g >= 1) { c.fillStyle = '#ff006e'; c.beginPath(); c.arc(p.x + 80, p.y + 30, 24, 0, 7); c.fill(); } } } }
+});
+</script></body></html>

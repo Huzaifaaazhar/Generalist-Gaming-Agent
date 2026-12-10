@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>turret_defense</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'HOLD THE GATE', width: 1000, height: 625, bg: '#3a5a40', startHint: 'Click the grass to build turrets ($25). Stop the creeps reaching the gate',
+  scoreLabel: 'Seconds',
+  reset(s) { s.money = 60; s.tur = []; s.cr = []; s.spawn = 1; s.hp = 10; s.wave = 1; },
+  update(s, dt) {
+    for (const p of s.clicks) if (s.money >= 25 && (p.y < 250 || p.y > 370) && p.x < 900 && !s.tur.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 50)) { s.tur.push({ x: p.x, y: p.y, cd: 0 }); s.money -= 25; }
+    s.spawn -= dt; if (s.spawn <= 0) { s.cr.push({ x: -20, hp: 3 + s.t / 15 }); s.spawn = Math.max(0.5, 2 - s.t / 60); }
+    for (const k of s.cr) k.x += (60 + s.t) * dt;
+    for (const t of s.tur) { t.cd -= dt; if (t.cd > 0) continue; const k = s.cr.find(k => Math.hypot(k.x - t.x, 310 - t.y) < 200); if (k) { k.hp -= 1; t.cd = 0.5; t.shot = [k.x, 0.1]; } if (t.shot) t.shot[1] -= dt; }
+    for (const k of s.cr) { if (k.hp <= 0) s.money += 8; if (k.x > 950) s.hp -= 1; }
+    s.cr = s.cr.filter(k => k.hp > 0 && k.x <= 950); s.score += dt;
+    if (s.hp <= 0) s.over('The gate fell'); },
+  draw(s) { const c = s.ctx; c.fillStyle = '#3a5a40'; c.fillRect(0, 0, 1000, 625); c.fillStyle = '#a3b18a'; c.fillRect(0, 260, 1000, 100);
+    c.fillStyle = '#6c584c'; c.fillRect(950, 230, 50, 160); c.fillStyle = '#9d0208'; for (const k of s.cr) c.fillRect(k.x - 15, 295, 30, 30);
+    for (const t of s.tur) { c.fillStyle = '#219ebc'; c.beginPath(); c.arc(t.x, t.y, 18, 0, 7); c.fill();
+      if (t.shot && t.shot[1] > 0) { c.strokeStyle = '#ffb703'; c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.shot[0], 310); c.stroke(); } }
+    s.text('$' + s.money + '   Gate HP ' + s.hp, 850, 25, 22, '#fff'); }
+});
+</script></body></html>

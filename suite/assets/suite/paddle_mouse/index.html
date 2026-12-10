@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>paddle_mouse</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'BRICK BREAK', width: 800, height: 600, bg: '#03071e', startHint: 'Click START. Move the mouse to steer the paddle',
+  reset(s) { s.px = 400; s.ball = { x: 400, y: 400, vx: 180, vy: -260 }; s.lives = 3; this.wall(s); },
+  wall(s) { s.bricks = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) s.bricks.push({ x: 20 + c * 76, y: 60 + r * 28 }); },
+  update(s, dt) {
+    if (s.mouse.x >= 0) s.px = Math.max(60, Math.min(740, s.mouse.x));
+    const b = s.ball; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < 8 || b.x > 792) b.vx *= -1; if (b.y < 8) b.vy = Math.abs(b.vy);
+    if (b.y > 555 && b.y < 575 && Math.abs(b.x - s.px) < 65 && b.vy > 0) { b.vy = -Math.abs(b.vy) * 1.02; b.vx = (b.x - s.px) * 5; }
+    if (b.y > 620) { s.lives -= 1; Object.assign(b, { x: s.px, y: 400, vx: 180, vy: -260 }); if (s.lives <= 0) s.over('Out of balls'); }
+    const i = s.bricks.findIndex(k => b.x > k.x && b.x < k.x + 70 && b.y > k.y && b.y < k.y + 22);
+    if (i >= 0) { s.bricks.splice(i, 1); b.vy *= -1; s.score += 1; if (!s.bricks.length) this.wall(s); }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#03071e'; c.fillRect(0, 0, 800, 600);
+    c.fillStyle = '#f48c06'; for (const k of s.bricks) c.fillRect(k.x, k.y, 70, 22);
+    c.fillStyle = '#fff'; c.fillRect(s.px - 60, 560, 120, 12); c.beginPath(); c.arc(s.ball.x, s.ball.y, 8, 0, 7); c.fill();
+    s.text('Balls: ' + s.lives, 740, 25, 22, '#fff'); }
+});
+</script></body></html>

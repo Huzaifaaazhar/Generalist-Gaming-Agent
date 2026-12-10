@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>maze_steps</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'MAZE STEPS', width: 800, height: 800, bg: '#000', startHint: 'Press any arrow key to begin; reach the green exit',
+  startKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'], scoreLabel: 'Mazes',
+  reset(s) { this.make(s); s.solved = 0; },
+  make(s) { const N = 15; const g = Array.from({ length: N }, () => Array(N).fill(1)); const st = [[1, 1]]; g[1][1] = 0;
+    while (st.length) { const [x, y] = st[st.length - 1]; const d = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([dx, dy]) => x + dx > 0 && y + dy > 0 && x + dx < N - 1 && y + dy < N - 1 && g[y + dy][x + dx]);
+      if (!d.length) { st.pop(); continue; } const [dx, dy] = d[Math.floor(s.rng() * d.length)]; g[y + dy / 2][x + dx / 2] = 0; g[y + dy][x + dx] = 0; st.push([x + dx, y + dy]); }
+    s.g = g; s.p = [1, 1]; s.exit = [N - 2, N - 2]; },
+  update(s) {
+    const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    for (const k of s.pressed) if (m[k]) { const nx = s.p[0] + m[k][0], ny = s.p[1] + m[k][1]; if (!s.g[ny][nx]) s.p = [nx, ny]; }
+    if (s.p[0] === s.exit[0] && s.p[1] === s.exit[1]) { s.solved += 1; this.make(s); }
+    const N = 15, far = Math.abs(s.exit[0] - s.p[0]) + Math.abs(s.exit[1] - s.p[1]);
+    s.score = s.solved + (1 - far / (2 * (N - 3))) * 0.9;
+  },
+  draw(s) { const c = s.ctx, z = 800 / 15; c.fillStyle = '#000'; c.fillRect(0, 0, 800, 800);
+    s.g.forEach((row, y) => row.forEach((v, x) => { if (v) { c.fillStyle = '#495057'; c.fillRect(x * z, y * z, z, z); } }));
+    c.fillStyle = '#38b000'; c.fillRect(s.exit[0] * z, s.exit[1] * z, z, z); c.fillStyle = '#ffbe0b'; c.fillRect(s.p[0] * z + 6, s.p[1] * z + 6, z - 12, z - 12); }
+});
+</script></body></html>

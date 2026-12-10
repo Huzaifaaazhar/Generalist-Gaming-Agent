@@ -1,0 +1,454 @@
+"""Generalist agent v1: a fast, never-blocking controller plus an optional background VLM planner.
+
+step() always returns within a few milliseconds. It never waits on a model:
+  * Controls are parsed from the brief (keys, mouse use), so nothing is keyed on a game id.
+  * An opener gets past title, menu and game-over screens (Enter, Space, clicks on bright/button-like spots).
+  * A bandit over "macro actions" built from those controls explores, preferring actions that visibly change
+    the screen; a frozen screen triggers the opener again (game over, menus, waiting for input).
+  * If a VLM server is reachable (env GGA_VLM_URL, see agent/vlm_server.py), a background thread asks it for
+    a short plan every ~0.5-1 s. Plans become one `sequence` program; the fast layer replies `skip` while it runs.
+Every code path returns a valid Action; any exception plays skip.
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import random
+import re
+import threading
+import time
+import urllib.request
+from collections import deque
+
+try:
+    from gga.protocol import Action
+except Exception:  # pragma: no cover - the harness always provides it
+    from dataclasses import dataclass, field
+
+    @dataclass
+    class Action:
+        tool: str
+        params: dict = field(default_factory=dict)
+        meta: dict = field(default_factory=dict)
+
+try:
+    import numpy as np
+    from PIL import Image
+except Exception:  # pragma: no cover
+    np = None
+    Image = None
+
+FPS = 20
+ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
+WASD = ["w", "a", "s", "d"]
+
+
+# ----------------------------------------------------------------------------- brief parsing
+def parse_controls(text: str) -> dict:
+    """Which inputs the brief mentions. Generic keyword rules only."""
+    t = " " + (text or "") + " "
+    low = t.lower()
+    keys: list[str] = []
+
+    def add(*ks):
+        for k in ks:
+            if k not in keys:
+                keys.append(k)
+
+    if re.search(r"arrow", low):
+        add(*ARROWS)
+    if re.search(r"\bwasd\b|\bw\s*,?\s*a\s*,?\s*s\s*,?\s*(and\s+|or\s+)?d\b", low):
+        add(*WASD)
+    if re.search(r"\bspace", low):
+        add("Space")
+    if re.search(r"\benter\b|\breturn\b", low):
+        add("Enter")
+    if re.search(r"\bshift\b", low):
+        add("Shift")
+    if re.search(r"\b(tab)\b", low):
+        add("Tab")
+    if re.search(r"\b(esc|escape)\b", low):
+        add("Escape")
+    # single letters named as keys: "press R", "keys Q, W, E or R", "J and K"
+    for m in re.finditer(r"\b(?:press(?:ing)?|key|keys|hotkeys?|then)\s+((?:[A-Z0-9]\b(?:\s*,\s*|\s+or\s+|\s+and\s+|\s*/\s*)?)+)", t):
+        for ch in re.findall(r"\b([A-Z0-9])\b", m.group(1)):
+            add(ch.lower())
+    for m in re.finditer(r"'([A-Za-z0-9])'", t):
+        add(m.group(1).lower())
+    digits = bool(re.search(r"\b(digits?\b|number keys|type (the )?(answers?|digits|numbers?))", low))
+    typing = bool(re.search(r"\btype\b|\btyping\b|\bletters\b|\bwords?\b", low))
+    mouse = {
+        "click": bool(re.search(r"click|tap|press (the )?(button|play|start)|mouse|pointer|aim|menu|button", low)),
+        "right": bool(re.search(r"right[- ]click|right mouse", low)),
+        "drag": bool(re.search(r"\bdrag", low)),
+        "hold": bool(re.search(r"hold (down )?(the )?(left )?mouse|hold the (left )?button|charge|hold .*mouse button", low)),
+        "move": bool(re.search(r"move the mouse|mouse to (aim|move|steer)|aim|hover|pointer", low)),
+        "scroll": bool(re.search(r"scroll|wheel", low)),
+    }
+    if re.search(r"\bkeyboard\b", low) and len(keys) < 4:
+        add(*ARROWS, "Space", "Enter", "z", "x", "j", "k")
+    if not keys and not any(mouse.values()):
+        add(*ARROWS, "Space", "Enter")
+        mouse["click"] = True
+    any_key = bool(re.search(r"any key", low))
+    return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key}
+
+
+# ----------------------------------------------------------------------------- frames
+class Frames:
+    """Small grayscale thumbnails for change detection and stuck detection (a few ms per frame)."""
+
+    def __init__(self):
+        self.prev = None
+        self.last = None
+
+    def thumb(self, jpeg: bytes):
+        if Image is None or np is None:
+            return None
+        im = Image.open(io.BytesIO(jpeg))
+        im.draft("L", (im.width // 8, im.height // 8))
+        im = im.convert("L").resize((64, 40))
+        return np.asarray(im, dtype=np.float32)
+
+    def update(self, jpeg: bytes) -> float:
+        cur = self.thumb(jpeg)
+        if cur is None:
+            return 0.0
+        self.prev, self.last = self.last, cur
+        if self.prev is None:
+            return 0.0
+        return float(np.mean(np.abs(cur - self.prev)))
+
+    def bright_spots(self, k: int = 4):
+        """Centres of the most button-like spots: high local contrast blobs, in thumbnail coords."""
+        if self.last is None or np is None:
+            return []
+        g = self.last
+        gy, gx = np.gradient(g)
+        e = np.hypot(gx, gy)
+        # coarse 8x5 cells, pick the strongest edge cells away from the very border
+        cells = []
+        for cy in range(1, 5):
+            for cx in range(1, 7):
+                v = e[cy * 8 - 4:cy * 8 + 4, cx * 9 - 5:cx * 9 + 4].mean()
+                cells.append((v, (cx * 9) / 64.0, (cy * 8) / 40.0))
+        cells.sort(reverse=True)
+        return [(x, y) for _, x, y in cells[:k]]
+
+
+# ----------------------------------------------------------------------------- planner client
+class Planner(threading.Thread):
+    """Background thread: asks a local VLM server for a plan, never blocks step()."""
+
+    def __init__(self, url: str):
+        super().__init__(daemon=True)
+        self.url = url.rstrip("/")
+        self.lock = threading.Lock()
+        self.request = None          # (seq, payload) the newest context to plan from
+        self.result = None           # (seq, plan dict, latency)
+        self.wake = threading.Event()
+        self.ok = None
+        self.start()
+
+    def submit(self, seq: int, payload: dict):
+        with self.lock:
+            self.request = (seq, payload)
+        self.wake.set()
+
+    def take(self):
+        with self.lock:
+            r, self.result = self.result, None
+        return r
+
+    def run(self):
+        while True:
+            self.wake.wait()
+            self.wake.clear()
+            with self.lock:
+                req, self.request = self.request, None
+            if not req:
+                continue
+            seq, payload = req
+            t = time.time()
+            try:
+                data = json.dumps(payload).encode()
+                r = urllib.request.urlopen(urllib.request.Request(self.url + "/plan", data=data,
+                                                                  headers={"Content-Type": "application/json"}),
+                                           timeout=20)
+                plan = json.loads(r.read().decode())
+                self.ok = True
+            except Exception as e:  # server down or slow: the fast layer carries on
+                plan = {"error": repr(e)[:200]}
+                self.ok = False
+                time.sleep(1.0)
+            with self.lock:
+                self.result = (seq, plan, time.time() - t)
+
+
+# ----------------------------------------------------------------------------- the agent
+class Agent:
+    def __init__(self):
+        self.rng = random.Random(int(os.environ.get("GGA_AGENT_SEED", "0")))
+        url = os.environ.get("GGA_VLM_URL", "")
+        self.planner = Planner(url) if url else None
+        self.games = 0
+        self._new_game(None)
+
+    # -- per-game state
+    def _new_game(self, obs):
+        self.games += 1
+        self.t_game = 0.0
+        self.last_elapsed = obs.elapsed_s if obs is not None else -1.0
+        self.ctrl = None
+        self.frames = Frames()
+        self.opener_queue: deque = deque()
+        self.opener_runs = 0
+        self.busy_until = 0.0            # game time until which the running program should finish
+        self.frozen_since = None
+        self.changes = deque(maxlen=50)  # recent per-step screen change
+        self.macro_stats: dict = {}      # macro name -> [tries, total change]
+        self.cur_macro = None
+        self.cur_macro_start_change = 0.0
+        self.plan_seq = 0
+        self.plan_sent_at = -9.0
+        self.notes: deque = deque(maxlen=6)
+        self.vlm_plans = 0
+        self.held_keys = False
+
+    # -- macro actions built from the parsed controls
+    def _macros(self, w, h):
+        c, m = self.ctrl, self.ctrl["mouse"]
+        out = []
+        for k in c["keys"]:
+            if k in ("Shift",):
+                continue
+            out.append(("tap " + k, lambda k=k: Action("press_key", {"key": k, "hold_ms": 100})))
+            if k in ARROWS or k in WASD or k == "Space":
+                out.append(("hold " + k, lambda k=k: self._hold([k], self.rng.choice([400, 800, 1500]))))
+        arrows = [k for k in c["keys"] if k in ARROWS] or [k for k in c["keys"] if k in WASD]
+        if len(arrows) >= 4:
+            for a in arrows[:2]:
+                for b in arrows[2:4]:
+                    out.append((f"hold {a}+{b}", lambda a=a, b=b: self._hold([a, b], 600)))
+        if "Shift" in c["keys"]:
+            letters = [k for k in c["keys"] if len(k) == 1]
+            for k in letters[:4]:
+                out.append(("shift " + k, lambda k=k: self._hold(["Shift", k], 150)))
+        if c["digits"]:
+            out.append(("type number", lambda: self._type(str(self.rng.randint(0, 60)) + "\n")))
+        if c["typing"] and not c["digits"]:
+            out.append(("type word", lambda: self._type(self.rng.choice(["cat", "tree", "game", "blue", "stone", "light"]))))
+        if m["click"] or m["right"] or m["hold"] or m["drag"]:
+            out.append(("click random", lambda: Action("click", {"x": self.rng.randrange(w), "y": self.rng.randrange(h)})))
+            out.append(("click spot", lambda: self._click_spot(w, h)))
+        if m["right"]:
+            out.append(("right click", lambda: Action("click", {"x": self.rng.randrange(w), "y": self.rng.randrange(h), "button": "right"})))
+        if m["drag"]:
+            out.append(("drag", lambda: self._drag(w, h)))
+        if m["hold"]:
+            out.append(("hold mouse", lambda: Action("drag", {"x": w // 2, "y": h // 2, "x2": w // 2, "y2": h // 2,
+                                                              "hold_ms": self.rng.choice([400, 900, 1500, 2000])})))
+        if m["move"]:
+            out.append(("move", lambda: Action("move", {"x": self.rng.randrange(w), "y": self.rng.randrange(h)})))
+            out.append(("sweep", lambda: self._sweep(w, h)))
+        if m["scroll"]:
+            out.append(("scroll down", lambda: Action("scroll", {"x": w // 2, "y": h // 2, "dy": self.rng.choice([300, 600, 900])})))
+            out.append(("scroll up", lambda: Action("scroll", {"x": w // 2, "y": h // 2, "dy": -600})))
+        out.append(("wait", lambda: Action("wait", {"duration_ms": 400, "release_inputs": True})))
+        return out
+
+    def _hold(self, keys, ms):
+        self.busy_until = self.t_game + ms / 1000
+        return Action("sequence", {"steps": [{"keys": keys, "duration_ms": ms}, {"keys": [], "duration_ms": 0}]})
+
+    def _type(self, text):
+        steps = []
+        for ch in text:
+            k = "Enter" if ch == "\n" else ch
+            steps += [{"keys": [k], "duration_ms": 60}, {"keys": [], "duration_ms": 60}]
+        self.busy_until = self.t_game + 0.12 * len(text)
+        return Action("sequence", {"steps": steps[:200]})
+
+    def _click_spot(self, w, h):
+        spots = self.frames.bright_spots(6)
+        if not spots:
+            return Action("click", {"x": w // 2, "y": h // 2})
+        x, y = self.rng.choice(spots)
+        return Action("click", {"x": min(w - 1, int(x * w)), "y": min(h - 1, int(y * h))})
+
+    def _drag(self, w, h):
+        x, y = self.rng.randrange(w), self.rng.randrange(int(h * 0.7))
+        x2, y2 = self.rng.randrange(w), self.rng.randrange(h)
+        self.busy_until = self.t_game + 1.5
+        return Action("drag", {"x": x, "y": y, "x2": x2, "y2": y2, "hold_ms": 100})
+
+    def _sweep(self, w, h):
+        y = self.rng.randrange(h)
+        steps = [{"x": int(w * i / 10), "y": y, "duration_ms": 80} for i in range(1, 10)]
+        self.busy_until = self.t_game + 0.8
+        return Action("sequence", {"steps": steps})
+
+    def _opener(self, w, h):
+        q = deque()
+        c = self.ctrl
+        q.append(Action("press_key", {"key": "Enter"}))
+        q.append(Action("click", {"x": w // 2, "y": int(h * 0.62)}))
+        q.append(Action("press_key", {"key": "Space"}))
+        q.append(Action("click", {"x": w // 2, "y": h // 2}))
+        for x, y in self.frames.bright_spots(3):
+            q.append(Action("click", {"x": min(w - 1, int(x * w)), "y": min(h - 1, int(y * h))}))
+        for k in c["keys"][:2]:
+            q.append(Action("press_key", {"key": k}))
+        if self.opener_runs % 2 == 1:
+            q.append(Action("press_key", {"key": "r"}))
+            q.append(Action("press_key", {"key": "Escape"}))
+        self.opener_runs += 1
+        return q
+
+    def _pick_macro(self, macros):
+        # optimistic bandit on screen change per try
+        best, best_v = None, -1.0
+        for name, fn in macros:
+            n, tot = self.macro_stats.get(name, [0, 0.0])
+            v = (tot / n if n else 5.0) + 2.0 * (1.0 / (1 + n)) + self.rng.random() * 0.5
+            if v > best_v:
+                best, best_v = (name, fn), v
+        return best
+
+    # -- VLM plan handling
+    def _plan_to_action(self, plan, w, h):
+        ops = plan.get("do") if isinstance(plan, dict) else None
+        if not ops:
+            return None
+        steps, dur = [], 0
+        for op in ops[:12]:
+            try:
+                kind = op[0]
+                if kind == "click":
+                    x, y = int(op[1] * (w - 1) / 999), int(op[2] * (h - 1) / 999)
+                    btn = op[3] if len(op) > 3 and op[3] in ("left", "right") else "left"
+                    steps += [{"x": x, "y": y, "duration_frames": 1}, {"x": x, "y": y, "buttons": [btn], "duration_frames": 2},
+                              {"keys": [], "duration_frames": 1}]
+                    dur += 4
+                elif kind == "move":
+                    steps.append({"x": int(op[1] * (w - 1) / 999), "y": int(op[2] * (h - 1) / 999), "duration_frames": 2})
+                    dur += 2
+                elif kind in ("key", "hold"):
+                    keys = [k for k in str(op[1]).split("+") if k][:8]
+                    ms = int(op[2]) if len(op) > 2 else (100 if kind == "key" else 600)
+                    ms = max(50, min(3000, ms))
+                    steps += [{"keys": keys, "duration_ms": ms}, {"keys": [], "duration_frames": 1}]
+                    dur += ms * FPS // 1000 + 1
+                elif kind == "drag":
+                    x, y = int(op[1] * (w - 1) / 999), int(op[2] * (h - 1) / 999)
+                    x2, y2 = int(op[3] * (w - 1) / 999), int(op[4] * (h - 1) / 999)
+                    steps.append({"x": x, "y": y, "duration_frames": 1})
+                    for i in range(1, 7):
+                        steps.append({"x": x + (x2 - x) * i // 6, "y": y + (y2 - y) * i // 6, "buttons": ["left"], "duration_frames": 2})
+                    steps.append({"x": x2, "y": y2, "duration_frames": 1})
+                    dur += 15
+                elif kind == "type":
+                    for ch in str(op[1])[:20]:
+                        steps += [{"keys": ["Enter" if ch == "\n" else ch], "duration_ms": 60}, {"keys": [], "duration_ms": 50}]
+                        dur += 3
+                elif kind == "wait":
+                    ms = max(50, min(3000, int(op[1])))
+                    steps.append({"keys": [], "duration_ms": ms})
+                    dur += ms * FPS // 1000
+                elif kind == "scroll":
+                    pass  # scroll is not a sequence step; handled as a single action below
+            except Exception:
+                continue
+        if not steps:
+            sc = next((op for op in ops if op and op[0] == "scroll"), None)
+            if sc:
+                return Action("scroll", {"x": w // 2, "y": h // 2, "dy": int(max(-3000, min(3000, sc[1])))})
+            return None
+        self.busy_until = self.t_game + dur / FPS
+        return Action("sequence", {"steps": steps[:200]})
+
+    def _payload(self, obs):
+        info = obs.info or {}
+        return {"image": __import__("base64").b64encode(obs.image).decode(), "brief": info.get("description", ""),
+                "controls": info.get("controls", ""), "notes": list(self.notes), "t": round(obs.elapsed_s, 1),
+                "width": info.get("width"), "height": info.get("height"),
+                "frozen_s": round(self.t_game - self.frozen_since, 1) if self.frozen_since is not None else 0}
+
+    # -- main entry
+    def step(self, obs, tools):
+        try:
+            return self._step(obs)
+        except Exception as e:  # never raise
+            return Action("skip", {}, {"error": repr(e)[:200]})
+
+    def _step(self, obs):
+        if obs.elapsed_s < self.last_elapsed - 0.5 or (obs.elapsed_s == self.last_elapsed and not obs.last_action):
+            self._new_game(obs)
+        dropped = (obs.last_action or {}).get("dropped") or []
+        if any(d.get("code") in ("reload", "relaunch") for d in dropped):
+            self.opener_queue = deque()
+            self.busy_until = 0
+        self.last_elapsed = obs.elapsed_s
+        self.t_game = obs.elapsed_s
+        info = obs.info or {}
+        w, h = int(info.get("width", 1600)), int(info.get("height", 1000))
+        if self.ctrl is None:
+            self.ctrl = parse_controls(info.get("controls", "") + " " + info.get("description", ""))
+            self.macros = self._macros(w, h)
+            self.opener_queue = self._opener(w, h)
+
+        change = self.frames.update(obs.image)
+        self.changes.append(change)
+        if change < 0.3:
+            self.frozen_since = self.frozen_since if self.frozen_since is not None else self.t_game
+        else:
+            self.frozen_since = None
+        frozen = self.t_game - self.frozen_since if self.frozen_since is not None else 0.0
+
+        # credit the macro that was running for the change it produced
+        if self.cur_macro is not None:
+            st = self.macro_stats.setdefault(self.cur_macro, [0, 0.0])
+            st[1] += min(change, 20.0)
+
+        # 1. VLM plan, if one arrived
+        if self.planner is not None:
+            got = self.planner.take()
+            if got and got[0] == self.plan_seq and "do" in got[1]:
+                if got[1].get("note"):
+                    self.notes.append(str(got[1]["note"])[:120])
+                act = self._plan_to_action(got[1], w, h)
+                if act is not None:
+                    self.vlm_plans += 1
+                    self.cur_macro = None
+                    self.opener_queue.clear()
+                    return Action(act.tool, act.params, {"src": "vlm", "lat": round(got[2], 2)})
+            if self.t_game - self.plan_sent_at > 0.4 and (got is not None or self.t_game - self.plan_sent_at > 3):
+                self.plan_seq += 1
+                self.plan_sent_at = self.t_game
+                self.planner.submit(self.plan_seq, self._payload(obs))
+
+        # 2. let a running program finish
+        if self.t_game < self.busy_until:
+            return Action("skip", {})
+
+        # 3. opener (start screens, game over, frozen screens)
+        if frozen > 2.5 and not self.opener_queue and self.rng.random() < 0.5:
+            self.opener_queue = self._opener(w, h)
+            self.frozen_since = self.t_game
+        if self.opener_queue:
+            self.cur_macro = None
+            return Action(*_unpack(self.opener_queue.popleft()), {"src": "opener"})
+
+        # 4. explore/exploit macro actions from the brief's controls
+        if self.planner is not None and self.planner.ok and self.vlm_plans and self.rng.random() < 0.6:
+            return Action("skip", {})   # the planner is driving: leave room for its plans
+        name, fn = self._pick_macro(self.macros)
+        self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
+        self.cur_macro = name
+        act = fn()
+        return Action(act.tool, act.params, {"src": "macro", "m": name})
+
+
+def _unpack(a):
+    return a.tool, a.params

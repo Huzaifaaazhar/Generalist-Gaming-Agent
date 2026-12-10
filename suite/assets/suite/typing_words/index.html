@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>typing_words</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'TYPE RUSH', width: 900, height: 500, bg: '#1b263b', startHint: 'Press Enter, then type the falling words',
+  startKeys: ['Enter'],
+  words: ['cat', 'tree', 'jump', 'blue', 'game', 'fast', 'river', 'stone', 'light', 'apple', 'cloud', 'piano', 'robot', 'green', 'house'],
+  reset(s) { s.fall = []; s.spawn = 0; s.buf = ''; s.lives = 3; },
+  update(s, dt) {
+    s.spawn -= dt; if (s.spawn <= 0) { s.fall.push({ w: this.words[Math.floor(s.rng() * this.words.length)], x: 100 + s.rng() * 700, y: 20 }); s.spawn = 2.5; }
+    for (const ch of s.typed) { if (ch.length === 1 && /[a-z]/i.test(ch)) s.buf += ch.toLowerCase(); }
+    if (s.pressed.includes('Backspace')) s.buf = s.buf.slice(0, -1);
+    const i = s.fall.findIndex(f => f.w === s.buf);
+    if (i >= 0) { s.score += s.fall[i].w.length; s.fall.splice(i, 1); s.buf = ''; }
+    if (!s.fall.some(f => f.w.startsWith(s.buf))) s.buf = s.buf.slice(-1);
+    if (!s.fall.some(f => f.w.startsWith(s.buf))) s.buf = '';
+    for (const f of s.fall) f.y += dt * 30;
+    const lost = s.fall.filter(f => f.y > 430).length; s.lives -= lost; s.fall = s.fall.filter(f => f.y <= 430);
+    if (s.lives <= 0) s.over('Words reached the floor');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#1b263b'; c.fillRect(0, 0, 900, 500); c.fillStyle = '#415a77'; c.fillRect(0, 440, 900, 60);
+    for (const f of s.fall) s.text(f.w, f.x, f.y, 30, f.w.startsWith(s.buf) && s.buf ? '#ffd166' : '#e0e1dd');
+    s.text('typed: ' + s.buf, 450, 470, 26, '#fff'); s.text('Lives: ' + s.lives, 820, 25, 22, '#fff'); }
+});
+</script></body></html>

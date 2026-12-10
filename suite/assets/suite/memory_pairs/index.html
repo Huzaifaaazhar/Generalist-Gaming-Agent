@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>memory_pairs</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+Suite.run({ title: 'MEMORY PAIRS', width: 800, height: 600, bg: '#3c096c', startHint: 'Click START, then click cards to find matching pairs',
+  reset(s) { const v = []; for (let i = 0; i < 8; i++) v.push(i, i);
+    for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(s.rng() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; }
+    s.cards = v.map((k, i) => ({ k, up: false, done: false, x: 100 + (i % 4) * 160, y: 70 + Math.floor(i / 4) * 130 }));
+    s.open = []; s.wait = 0; },
+  update(s, dt) {
+    if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) { s.open.forEach(c => c.up = false); s.open = []; } return; }
+    for (const p of s.clicks) { const c = s.cards.find(c => !c.done && !c.up && s.hit(p, c.x, c.y, 120, 110));
+      if (!c || s.open.length >= 2) continue; c.up = true; s.open.push(c);
+      if (s.open.length === 2) { if (s.open[0].k === s.open[1].k) { s.open.forEach(c => c.done = true); s.open = []; s.score += 1; } else s.wait = 0.8; } }
+    if (s.cards.every(c => c.done)) { s.score += 0; s.reset2 = true; this.reset(s); }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#3c096c'; c.fillRect(0, 0, 800, 600);
+    const col = ['#f72585', '#4cc9f0', '#ffd60a', '#80ed99', '#ff9f1c', '#ffffff', '#9d4edd', '#e63946'];
+    const sh = ['●', '▲', '■', '★', '♥', '◆', '✚', '☾'];
+    for (const k of s.cards) { if (k.done) continue; c.fillStyle = k.up ? '#fff' : '#7b2cbf'; c.fillRect(k.x, k.y, 120, 110);
+      if (k.up) s.text(sh[k.k], k.x + 60, k.y + 55, 60, col[k.k]); } }
+});
+</script></body></html>

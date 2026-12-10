@@ -29,3 +29,27 @@ Running log of decisions, measurements and open questions.
 
 ### Status
 See RESEARCH.md for answers and measurements.
+
+## 2026-12-10 — Phases 1-2
+
+### Decisions
+- Practice games score themselves through the same reader hook the competition uses, so local and Kaggle
+  runs give real normalized scores. Three splits: train (develop), held-out (check generality), edge
+  (assumptions broken on purpose). The agent never reads a game id or title.
+- Agent = fast layer (replies in ~10-30 ms) + background planner. The game never waits (Phase 0: a 3 s
+  reply costs 64 frames), so the model never sits on the step path.
+- Planner model: Qwen3-VL 8B Instruct (Apache 2.0), plain transformers, one process on the GPU.
+
+### Bugs found by running things
+- Suite eval on Kaggle: eval.py did not see the suite root env; the runner refuses GGA_SEED with --salt.
+- Planner replies were 97% unusable: the model writes one op without the outer list. Found with
+  Qwen3-VL 2B on CPU; parser fixed.
+- Plans were then all discarded as stale: replies took ~3.7 s and the agent dropped anything over 3 s.
+- The harness hides page overflow, so page-level scrolling never reveals content.
+- Minimize games need a "min" reader and no placeholder value before a result exists.
+
+### Kaggle
+- Private kernels: gga-phase0-gpu, gga-suite-eval, gga-generalist-agent (submission notebook, dry run
+  passed: setup 20 s, agent loaded by the inference server, placeholder written). No competition
+  submission has been made.
+- At most 2 batch GPU sessions at a time.

@@ -393,7 +393,7 @@ class Agent:
             try:
                 kind = op[0]
                 if kind == "click":
-                    x, y = int(op[1] * (w - 1) / 999), int(op[2] * (h - 1) / 999)
+                    x, y = self._snap(op[1] / 999.0, op[2] / 999.0, w, h)
                     btn = op[3] if len(op) > 3 and op[3] in ("left", "right") else "left"
                     steps += [{"x": x, "y": y, "duration_frames": 1}, {"x": x, "y": y, "buttons": [btn], "duration_frames": 2},
                               {"keys": [], "duration_frames": 1}]
@@ -434,6 +434,18 @@ class Agent:
             return None
         self.busy_until = self.t_game + dur / FPS
         return Action("sequence", {"steps": steps[:200]})
+
+    def _snap(self, fx, fy, w, h, radius=0.06):
+        """Model clicks are often a little off: move one onto the centre of the nearest detected object
+        (button, target) when one is that close, else keep it."""
+        best, bd = None, radius
+        for b in self.frames.blobs():
+            d = ((b[0] - fx) ** 2 + ((b[1] - fy) * h / max(w, 1)) ** 2) ** 0.5
+            if d < bd and b[2] < 0.08:
+                best, bd = b, d
+        if best is not None:
+            fx, fy = best[0], best[1]
+        return min(w - 1, max(0, int(fx * (w - 1)))), min(h - 1, max(0, int(fy * (h - 1))))
 
     def _payload(self, obs):
         info = obs.info or {}

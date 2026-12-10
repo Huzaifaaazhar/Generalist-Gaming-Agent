@@ -37,6 +37,7 @@ SYSTEM = (
     '"do": [<1-6 ops>]}. Ops: '
     '["click",x,y] ["click",x,y,"right"] ["move",x,y] ["key","<KeyName>",ms] ["hold","<Key>+<Key>",ms] '
     '["drag",x1,y1,x2,y2] ["type","text"] ["wait",ms] ["scroll",dy]. '
+    'Example: {"score": 12, "note": "enemy left, dodge right then fire", "do": [["hold","ArrowRight",400],["key","Space",100]]}. '
     "Key names: ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter Escape Shift Tab Backspace, or a single "
     "character like a, w, 1. Prefer short holds (100-600 ms) for movement."
 )
@@ -91,6 +92,8 @@ def parse_reply(text: str) -> dict:
         note = n.group(1) if n else ""
         s2 = re.search(r'"score"\s*:\s*(-?[0-9.]+)', text)
         sc = float(s2.group(1)) if s2 else None
+    if isinstance(ops, list) and ops and isinstance(ops[0], str):
+        ops = [ops]   # a single op written without the outer list: "do": ["click", 500, 300]
     out["note"] = str(note)[:120]
     out["score"] = float(sc) if isinstance(sc, (int, float)) and not isinstance(sc, bool) else None
     for op in ops:

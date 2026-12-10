@@ -134,3 +134,26 @@ Diagnosis:
 * Arbitration by trial blocks costs points: in click_targets a planner block lets ten targets escape, the life
   ends, and the best single life is what counts (0.30 vs 1.0). Replaced by the model's own judgement of the
   game's pace (fast: reflexes, slow: reading/choosing/typing, menu): majority of its last 5 replies picks who drives.
+
+## Run 4: driver chosen by the model's pace judgement (`logs/kaggle_suite_eval_v7/`, `logs/kaggle_suite_eval_b2/`)
+
+Same 42 games plus the 4 sample games, 2 minutes, 1 seed. Planner: 3,226 replies, 37 unusable.
+
+| split | fast only (kernel B) | fast + planner, pace judgement |
+|---|---|---|
+| train (16) | 0.145 | 0.169 |
+| held-out (8) | 0.197 | 0.087 |
+| edge (18) | 0.257 | 0.145 |
+| all 42 | 0.203 | 0.143 |
+
+* The fast-only run reproduced run 3 exactly, game by game (`python eval.py --compare` on the two JSONs: diff
+  +0.000 on all 42). With the same salt the fast layer is deterministic on Kaggle, so differences between
+  fast-only and planner runs are the planner's, not noise in the fast layer.
+* The model calls almost every game "slow": it drove 31 of 46 games, at about 0.6 actions per second.
+  Losses: double_tap 1.0 -> 0, dim_stars 0.86 -> 0.14, four_in_row 0.5 -> 0, mine_flags 0.5 -> 0.04.
+  Wins stay where reading matters: text_quest 0.25 -> 1.0, typing_words 0.12 -> 0.58, lane_dodger 0.38 -> 0.75.
+* Replaced (next run) by a measured rule: the fast layer starts every game. A game whose screen moves by
+  itself (mean change per idle decision >= 0.5) stays with it, unless the brief asks for typed text. A game
+  that waits for the player gets 15 s blocks of each driver; the faster score gain drives, ties go to the
+  fast layer. Local check with the mock planner (1 min, CPU): click_targets 0.58, dim_stars 0.87, lane_dodger
+  1.4-2.0 stayed fast-only; four_in_row 0.21, mine_flags 0.06, text_quest 0.0 got planner blocks.

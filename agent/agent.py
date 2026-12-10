@@ -95,7 +95,8 @@ def parse_controls(text: str) -> dict:
         add(*ARROWS, "Space", "Enter")
         mouse["click"] = True
     any_key = bool(re.search(r"any key", low))
-    return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key}
+    text = bool(re.search(r"\btyp(e|es|ing)\b", low))   # the brief asks for typed text: reading, not reflexes
+    return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key, "text": text}
 
 
 # ----------------------------------------------------------------------------- frames
@@ -279,7 +280,7 @@ class Agent:
         self.notes: deque = deque(maxlen=6)
         self.vlm_plans = 0
         self.scores: deque = deque(maxlen=8)   # scores the planner read off the screen
-        self.mode = "plan"                     # who drives: "plan" (the model) or "fast" (macros); see _arbitrate
+        self.mode = "fast"                     # who drives: "plan" (the model) or "fast" (macros); see _arbitrate
         self.block_start = 0.0
         self.block_gain = 0.0                  # score gained in this block, from the model's readings
         self.last_read = None
@@ -461,18 +462,33 @@ class Agent:
         self.busy_until = self.t_game + dur / FPS
         return Action("sequence", {"steps": steps[:200]})
 
+    BLOCK_S = 15.0
+    STATIC_CHANGE = 0.5   # mean screen change per decision with no input below this: the game waits for the player
+
     def _arbitrate(self):
-        """Who drives this game: the model ("plan") when it judges the game slow (reading, choosing, typing,
-        planning), the fast layer when it judges it fast (reflexes, constant input). Majority of its last 5
-        judgements; the model drives until it has judged, and menus are always the model's."""
+        """Who drives this game. The fast layer starts. A real-time game (the screen moves by itself) stays
+        with it, unless its brief asks for typed text: the model is too slow to drive one, and a trial costs lives. A game that waits for the player
+        gets blocks of BLOCK_S seconds for each driver, then the one whose score (read off the screen by the
+        model) rises faster drives, with one block of the other every 4th; a tie goes to the fast layer."""
         if self.planner is None or not self.planner.ok:
             self.mode = "fast"
             return
-        if not self.pace_votes:
-            self.mode = "plan"
+        if self.t_game - self.block_start < self.BLOCK_S:
             return
-        slow = sum(1 for v in self.pace_votes if v == "slow")
-        new = "plan" if slow * 2 > len(self.pace_votes) else "fast"
+        self.mode_rate[self.mode].append(self.block_gain / max(1e-6, self.t_game - self.block_start))
+        self.blocks += 1
+        self.block_start, self.block_gain = self.t_game, 0.0
+        static = self.idle_change is not None and self.idle_change < self.STATIC_CHANGE
+        static = static or bool(self.ctrl and self.ctrl.get("text"))   # typed answers need the model's reading
+        r = {m: (sum(v[-3:]) / len(v[-3:]) if v else None) for m, v in self.mode_rate.items()}
+        if not static:
+            new = "fast"
+        elif r["plan"] is None:
+            new = "plan"
+        elif self.blocks % 4 == 0:
+            new = "fast" if self.mode == "plan" else "plan"   # re-check the other one
+        else:
+            new = "plan" if r["plan"] > r["fast"] else "fast"
         if new != self.mode:
             self.notes.append(f"mode now {new}")
         self.mode = new
@@ -599,7 +615,8 @@ class Agent:
         self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
         self.cur_macro = name
         act = fn()
-        return Action(act.tool, act.params, {"src": "macro", "m": name, "rs": self.last_read, "mode": self.mode})
+        return Action(act.tool, act.params, {"src": "macro", "m": name, "rs": self.last_read, "mode": self.mode,
+                                             "ic": None if self.idle_change is None else round(self.idle_change, 2)})
 
 
 def _unpack(a):

@@ -10,8 +10,9 @@ from pathlib import Path
 INPUT = Path("/kaggle/input")
 WORK = Path("/kaggle/working")
 MIN = os.environ.get("SE_MINUTES", "2")
+SEEDS = os.environ.get("SE_SEEDS", "3")
 SUITE = os.environ.get("SE_SUITE", "suite+sample")
-AGENTS = os.environ.get("SE_AGENTS", "vlm").split(",")
+AGENTS = os.environ.get("SE_AGENTS", "fast").split(",")
 PAR, VLM_PAR = os.environ.get("SE_PAR", "8"), os.environ.get("SE_VLM_PAR", "2")
 LOG = open(WORK / "suite_eval.log", "a")
 
@@ -76,10 +77,10 @@ for name in AGENTS:
         log("skip vlm: no server"); continue
     path, extra, par = runs[name]
     t = time.time()
-    out = sh(f"cd {REPO} && {sys.executable} eval.py --agent {path} --suite {SUITE} --minutes {MIN} --parallel {par} --label {name}"
+    out = sh(f"cd {REPO} && {sys.executable} eval.py --agent {path} --suite {SUITE} --minutes {MIN} --seeds {SEEDS} --parallel {par} --label {name}"
              if not extra else
              f"cd {REPO} && GGA_VLM_URL={extra['GGA_VLM_URL']} {sys.executable} eval.py --agent {path} --suite {SUITE} "
-             f"--minutes {MIN} --parallel {par} --label {name}")
+             f"--minutes {MIN} --seeds {SEEDS} --parallel {par} --label {name}")
     log(f"== {name} ({round(time.time() - t)} s)\n{out}")
     if name == "vlm":
         try:

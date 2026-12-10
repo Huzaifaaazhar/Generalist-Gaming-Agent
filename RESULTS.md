@@ -157,3 +157,21 @@ Same 42 games plus the 4 sample games, 2 minutes, 1 seed. Planner: 3,226 replies
   that waits for the player gets 15 s blocks of each driver; the faster score gain drives, ties go to the
   fast layer. Local check with the mock planner (1 min, CPU): click_targets 0.58, dim_stars 0.87, lane_dodger
   1.4-2.0 stayed fast-only; four_in_row 0.21, mine_flags 0.06, text_quest 0.0 got planner blocks.
+
+## Run 5: measured driver choice, two runs (`logs/kaggle_suite_eval_v8/`, `logs/kaggle_suite_eval_b3/`)
+
+Both kernels ran the same planner code (same salt), compared with the fast-only run 4 (0.203).
+
+| | fast only | planner run A | planner run B |
+|---|---|---|---|
+| all 42 | 0.203 | 0.214 | 0.204 |
+| games better than fast only | | 18 | 15 |
+
+* Consistent planner wins (both runs): text_quest 0.25 -> 0.875, typing_words 0.12 -> 0.58 / 1.0,
+  memory_pairs 0 -> 0.19, scroll_finder 0 -> 0.2 / 0.1, paddle_mouse 0.18 -> 0.58 / 0.32.
+* The losses are mostly not the planner's: foreign_menu 1.0 -> 0.43 / 0.22, four_in_row 0.5 -> 0.25 and
+  dim_stars 0.86 -> 0.78 with zero planner actions. The fast layer is deterministic only under identical
+  conditions; with a planner running, timing differs and it plays a different game. Its spread across
+  conditions is as large as the planner effect, so one seed cannot decide.
+* Next: fast only with 3 seeds and the planner with 2 seeds (`SE_SEEDS`), to compare means against the
+  fast layer's own spread.

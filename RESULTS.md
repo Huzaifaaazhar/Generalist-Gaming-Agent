@@ -211,3 +211,22 @@ Games now differ per seed. 42 games, 2 minutes.
   * lap_timer (lower is better): the model reads the rising clock as a rising score, so the planner won the
     comparison while never finishing a lap (0 vs 0.24). A brief that says lower/fewer is better (or a best/lap
     time) now keeps the fast layer driving.
+
+## Run 8: plans in fast mode only on frozen screens, lower-is-better gate (`logs/kaggle_suite_eval_v11/`)
+
+Seeded games, 2 seeds, compared with run 7 (same seeds).
+
+| | seed 0 | seed 1 | mean | train | held-out | edge |
+|---|---|---|---|---|---|---|
+| fast only (run 7) | 0.194 | 0.212 | 0.199 (3 seeds) | 0.140 | 0.237 | 0.234 |
+| planner, run 7 | 0.221 | 0.218 | 0.220 | 0.186 | 0.266 | 0.230 |
+| planner, run 8 | 0.219 | 0.206 | 0.212 | 0.166 | 0.232 | 0.245 |
+
+* The two fixes worked where aimed: foreign_menu 0.52 -> 1.0 (both seeds), lap_timer 0 -> 0.23,
+  double_tap 0.73 -> 0.83, click_targets 0.34 -> 0.54.
+* They cost the games where the menu plans had helped: four_in_row 0.38 -> 0, consent_wall 0.37 -> 0.26.
+  typing_words fell to 0.12 on seed 1 (the comparison picked the fast layer there).
+* Overall run 7 and run 8 are within each other's seed spread; both beat the fast layer alone.
+* Locked: run 8's code. The 4 real sample games are all real-time, and run 8 is the version that leaves
+  working fast play alone. Sample games, read score (model's reading, best per episode), seeds 0 / 1:
+  asteroid_capitalist 120 / 10, blarglike 601 / 2, cavebots 79.8 / none, off_line 96.2 / 114.2.

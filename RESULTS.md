@@ -190,3 +190,24 @@ Fast only, 3 seeds: 0.203, 0.203, 0.203, identical on every game. Planner, 2 see
   double_tap 1.0 -> 0.72 / 0.73, foreign_menu 1.0 -> 0.43 / 0.32. In foreign_menu the planner made only 9
   moves, all on the start menu (plans labelled "menu" run in any mode); the game then went another way.
 * Next: the same comparison on seeded games (planner 2 seeds, fast 3 seeds).
+
+## Run 7: seeded games, multi-seed (`logs/kaggle_suite_eval_v10/`, `logs/kaggle_suite_eval_b5/`)
+
+Games now differ per seed. 42 games, 2 minutes.
+
+| | seed 0 | seed 1 | seed 2 | mean | train | held-out | edge |
+|---|---|---|---|---|---|---|---|
+| fast only | 0.194 | 0.212 | 0.190 | 0.199 | 0.140 | 0.237 | 0.234 |
+| fast + planner (measured driver choice) | 0.221 | 0.218 | | 0.220 | 0.186 | 0.266 | 0.230 |
+
+* Both planner seeds score above every fast-only seed; paired by seed the planner is better on 17 and 20
+  games, worse on 13 and 10. The planner stays.
+* Consistent gains: typing_words +0.74, text_quest +0.48, four_in_row +0.21, paddle_mouse +0.20,
+  consent_wall +0.15, mirror_walk +0.12.
+* Consistent losses, two general causes found in the step logs:
+  * Plans labelled "menu" ran even in fast mode and cleared the opener: 4-11 such moves per game sent working
+    fast play elsewhere (foreign_menu 1.0 -> 0.85 / 0.18, double_tap 1.0 -> 0.73, click_targets 0.72 -> 0.35).
+    Now in fast mode a plan only runs on a screen frozen for 2 s, after the opener is done.
+  * lap_timer (lower is better): the model reads the rising clock as a rising score, so the planner won the
+    comparison while never finishing a lap (0 vs 0.24). A brief that says lower/fewer is better (or a best/lap
+    time) now keeps the fast layer driving.

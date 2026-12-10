@@ -1,0 +1,127 @@
+{
+ "agent": "mock_run7fix",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "lap_timer,double_tap,text_quest,foreign_menu",
+ "minutes": 0.75,
+ "seeds": 1,
+ "mean_score": 0.30625,
+ "results": [
+  {
+   "game": "double_tap",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 100.6,
+   "status": "ok",
+   "score": 0.3333333333333333,
+   "raw_best": 20,
+   "steps": 224,
+   "speed": 0.563,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.017,
+   "latency_p90_s": 0.027,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 11.2,
+   "tools": {
+    "click": 31,
+    "press_key": 7,
+    "sequence": 78,
+    "skip": 90,
+    "wait": 18
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 30,
+    "fast": 90
+   }
+  },
+  {
+   "game": "foreign_menu",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 99.2,
+   "status": "ok",
+   "score": 0.5166666666666667,
+   "raw_best": 31,
+   "steps": 224,
+   "speed": 0.573,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.014,
+   "latency_p90_s": 0.025,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 3.6,
+   "tools": {
+    "click": 75,
+    "press_key": 6,
+    "sequence": 46,
+    "skip": 63,
+    "wait": 34
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 29,
+    "fast": 119
+   }
+  },
+  {
+   "game": "lap_timer",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 82.2,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": null,
+   "steps": 224,
+   "speed": 0.731,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.014,
+   "latency_p90_s": 0.022,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "click": 50,
+    "press_key": 56,
+    "scroll": 3,
+    "sequence": 48,
+    "skip": 66,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 55
+   }
+  },
+  {
+   "game": "text_quest",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 92.1,
+   "status": "ok",
+   "score": 0.375,
+   "raw_best": 30,
+   "steps": 224,
+   "speed": 0.632,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.016,
+   "latency_p90_s": 0.025,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 20.4,
+   "tools": {
+    "click": 22,
+    "press_key": 40,
+    "sequence": 69,
+    "skip": 92,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 30,
+    "fast": 53
+   }
+  }
+ ]
+}

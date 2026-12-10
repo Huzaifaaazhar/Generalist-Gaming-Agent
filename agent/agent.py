@@ -96,7 +96,11 @@ def parse_controls(text: str) -> dict:
         mouse["click"] = True
     any_key = bool(re.search(r"any key", low))
     text = bool(re.search(r"\btyp(e|es|ing)\b", low))   # the brief asks for typed text: reading, not reflexes
-    return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key, "text": text}
+    # a score where lower wins (times, moves): a reading that rises is not progress
+    lower = bool(re.search(r"\b(lower|smaller|fewer|less) is better\b|\b(fastest|best|lap|lowest|shortest) time\b|"
+                           r"\bfewest\b|\bin as few\b", low))
+    return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key, "text": text,
+            "lower": lower}
 
 
 # ----------------------------------------------------------------------------- frames
@@ -480,6 +484,8 @@ class Agent:
         self.block_start, self.block_gain = self.t_game, 0.0
         static = self.idle_change is not None and self.idle_change < self.STATIC_CHANGE
         static = static or bool(self.ctrl and self.ctrl.get("text"))   # typed answers need the model's reading
+        if self.ctrl and self.ctrl.get("lower"):
+            static = False   # lower wins: the score-rate comparison would reward a ticking clock
         r = {m: (sum(v[-3:]) / len(v[-3:]) if v else None) for m, v in self.mode_rate.items()}
         if not static:
             new = "fast"
@@ -581,7 +587,9 @@ class Agent:
                 pace = got[1].get("pace")
                 if pace in ("fast", "slow"):
                     self.pace_votes.append(pace)
-                use = self.mode == "plan" or pace == "menu" or frozen > 2.0
+                # in fast mode a plan only unsticks a frozen screen, once the opener has had its turn: menu plans
+                # mid-game sent working fast play elsewhere (run 7)
+                use = self.mode == "plan" or (frozen > 2.0 and not self.opener_queue)
                 act = self._plan_to_action(got[1], w, h) if use else None
                 if act is not None:
                     self.vlm_plans += 1

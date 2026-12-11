@@ -297,6 +297,13 @@ Fast layer only, 48 games, 3 seeds (0.186 / 0.216 / 0.192).
 * foreign_menu back to 0.81, paddle_mouse 0.18 -> 0.50, lane_dodger 0.41 -> 0.63, jump_runner 0.22 -> 0.31.
   Down: coin_clicker 0.38 -> 0.17, lap_timer 0.25 -> 0.10, consent_wall 0.21 -> 0.15.
 
+## Run 12: planner on the 48-game suite, before the per-step reward fix (`logs/kaggle_suite_eval_v13/`)
+
+Same code as run 10 plus the model, 2 seeds (0.177 / 0.199). All 48: 0.188 (train 0.211, held-out 0.215,
+edge 0.164). Shared 42 games: 0.196 against 0.224 in run 9. The same move-chooser lock-in as run 10:
+foreign_menu 1.0 -> 0.03, click_targets 0.79 -> 0.39, four_in_row 0.13 -> 0. A planner run with the fix
+is `kaggle/suite_eval` version 14.
+
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2

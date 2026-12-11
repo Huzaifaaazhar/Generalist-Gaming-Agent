@@ -1,15 +1,16 @@
 # Practice suite
 
-42 small browser games that plug into the competition harness (`scripts/make_suite_root.py`) and score
+48 small browser games that plug into the competition harness (`scripts/make_suite_root.py`) and score
 themselves through `globalThis.__ggaGroundTruthRead`, so `eval.py` gives real normalized scores locally
 and on Kaggle. Nothing in the agent may key on these ids: they exist to measure general behaviour.
 
 * `suite_train` (16): common mechanics, used while developing.
 * `suite_holdout` (8): rule twists, checked only to confirm a change generalizes.
-* `suite_edge` (18): assumptions broken on purpose: no canvas, modal pop-ups, do-nothing scoring,
+* `suite_edge` (24): assumptions broken on purpose: no canvas, modal pop-ups, do-nothing scoring,
   lower-is-better, portrait viewport, text reading, flashed information, hidden content, mirrored pointer,
   low contrast with decoys, first-person 3D, a board game against an AI, rules that change mid-game,
-  double-click only, a Spanish-only menu, random key prompts.
+  double-click only, a Spanish-only menu, random key prompts, a Shift chord, wheel-only steering,
+  mid-game pause notices, drag-to-aim, a tiny canvas in a big page, a score shown only as a bar.
 
 Run: `python eval.py --agent agent/agent.py --suite suite_edge --minutes 2`
 
@@ -57,6 +58,12 @@ Run: `python eval.py --agent agent/agent.py --suite suite_edge --minutes 2`
 | double_tap | suite_edge | 1500x960 | only double-clicks count (not stated) | 60 |
 | foreign_menu | suite_edge | 1500x960 | menus only in Spanish, play via JUGAR then difficulty | 60 |
 | key_prompt | suite_edge | 1200x746 | press the random key shown (letters, digits, arrows, Tab) | 60 |
+| shift_dash | suite_edge | 1600x1000 | modifier chord: only Shift+Right is fast enough to pass the gate | 20 |
+| wheel_lanes | suite_edge | 1600x1000 | the mouse wheel is the only steering control | 60 |
+| popup_break | suite_edge | 1600x1000 | mid-game pause notices; only the letter named in the notice resumes play | 50 |
+| sling_aim | suite_edge | 1600x1000 | drag backwards from the stone to aim and fling (direction and length matter) | 10 |
+| tiny_window | suite_edge | 1600x1000 | a small native-size canvas in the page corner; the rest is empty page | 80 |
+| bar_score | suite_edge | 1600x1000 | no number on screen: progress shows only as a filling bar | 60 |
 
 Harness facts the suite had to respect (found while building it):
 * The harness hides page overflow, so a game is never reached by scrolling the page itself; content can

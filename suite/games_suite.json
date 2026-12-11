@@ -797,6 +797,120 @@
     "reference": 60,
     "floor": 0
    }
+  },
+  "shift_dash": {
+   "title": "Gate Dash",
+   "genre": "Action",
+   "description": "Run through the gate while it is open and reach the flag. Score is flags reached; three crushes end the run.",
+   "controls": "Press Enter. Arrow keys move; hold Shift while moving to sprint.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 20,
+    "floor": 0
+   },
+   "entry": "suite/shift_dash/index.html"
+  },
+  "wheel_lanes": {
+   "title": "Wheel Catch",
+   "genre": "Arcade",
+   "description": "Catch the green balls, avoid the red ones. Score is green balls caught; five reds end the round.",
+   "controls": "Click START. Turn the mouse wheel to change lanes.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   },
+   "entry": "suite/wheel_lanes/index.html"
+  },
+  "popup_break": {
+   "title": "Coin Garden",
+   "genre": "Arcade",
+   "description": "Walk around the garden collecting coins. Score is coins collected.",
+   "controls": "Press Enter. Arrow keys move.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 50,
+    "floor": 0
+   },
+   "entry": "suite/popup_break/index.html"
+  },
+  "sling_aim": {
+   "title": "Sling",
+   "genre": "Physics",
+   "description": "Fling stones at the crate. Score is crates hit; fifteen stones per round.",
+   "controls": "Click START. Drag the stone backwards and release.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 10,
+    "floor": 0
+   },
+   "entry": "suite/sling_aim/index.html"
+  },
+  "tiny_window": {
+   "title": "Mini Pop",
+   "genre": "Action",
+   "description": "Pop the pink dots before they fade. Score is dots popped; ten misses end the round.",
+   "controls": "Click START. Click the dots.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 80,
+    "floor": 0
+   },
+   "entry": "suite/tiny_window/index.html"
+  },
+  "bar_score": {
+   "title": "Steady Hand",
+   "genre": "Skill",
+   "description": "Keep the needle inside the moving green zone. Progress fills the bar at the bottom.",
+   "controls": "Press Enter. Hold Space to lift the needle.",
+   "viewport": [
+    1600,
+    1000
+   ],
+   "split": "suite_edge",
+   "self_scored": true,
+   "scoring": {
+    "metric": "score",
+    "direction": "maximize",
+    "reference": 60,
+    "floor": 0
+   },
+   "entry": "suite/bar_score/index.html"
   }
  }
 }

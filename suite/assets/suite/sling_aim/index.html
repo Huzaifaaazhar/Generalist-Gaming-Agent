@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>sling_aim</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: aim by dragging backwards from the stone (direction and length both matter), then release.
+Suite.run({ title: 'SLING', width: 1000, height: 625, bg: '#a8dadc', startHint: 'Click START',
+  reset(s) { s.ball = null; s.drag = null; s.shots = 15; this.place(s); },
+  place(s) { s.tx = 550 + s.rng() * 380; s.ty = 200 + s.rng() * 330; },
+  update(s, dt) {
+    const home = { x: 150, y: 450 };
+    if (!s.ball) {
+      if (s.mouse.down && !s.drag && Math.hypot(s.mouse.x - home.x, s.mouse.y - home.y) < 60) s.drag = true;
+      if (s.drag && !s.mouse.down) {
+        const dx = home.x - s.mouse.x, dy = home.y - s.mouse.y;
+        s.ball = { x: home.x, y: home.y, vx: dx * 5, vy: dy * 5 }; s.drag = null; s.shots -= 1;
+      }
+    } else {
+      const b = s.ball; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (Math.abs(b.x - s.tx) < 40 && Math.abs(b.y - s.ty) < 40) { s.score += 1; this.place(s); s.ball = null; }
+      else if (b.y > 640 || b.x > 1040 || b.x < -40) { s.ball = null; }
+      if (!s.ball && s.shots <= 0) s.over('Out of stones');
+    }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#a8dadc'; c.fillRect(0, 0, 1000, 625);
+    c.fillStyle = '#6a994e'; c.fillRect(0, 560, 1000, 65);
+    c.fillStyle = '#bc6c25'; c.fillRect(s.tx - 35, s.ty - 35, 70, 70);
+    const bx = s.ball ? s.ball.x : (s.drag ? s.mouse.x : 150), by = s.ball ? s.ball.y : (s.drag ? s.mouse.y : 450);
+    if (s.drag) { c.strokeStyle = '#333'; c.lineWidth = 3; c.beginPath(); c.moveTo(150, 450); c.lineTo(bx, by); c.stroke(); }
+    c.fillStyle = '#343a40'; c.beginPath(); c.arc(bx, by, 16, 0, 7); c.fill();
+    s.text('Stones: ' + s.shots, 910, 25, 22, '#1d3557'); }
+});
+</script></body></html>

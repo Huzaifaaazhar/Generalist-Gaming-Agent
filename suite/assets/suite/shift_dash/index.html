@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>shift_dash</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: a modifier chord. Walking is too slow to pass a gate before it shuts; only Shift+Right is fast enough.
+Suite.run({ title: 'GATE DASH', width: 1000, height: 500, bg: '#2b2d42', startHint: 'Press Enter',
+  reset(s) { s.x = 60; s.gate = 520; s.open = 0; s.cycle = 0; s.lives = 3; },
+  update(s, dt) {
+    const sprint = s.key('Shift') && (s.key('ArrowRight') || s.key('d'));
+    const walk = s.key('ArrowRight') || s.key('d');
+    const back = s.key('ArrowLeft') || s.key('a');
+    s.x += (sprint ? 420 : walk ? 90 : 0) * dt - (back ? 90 : 0) * dt;
+    s.x = Math.max(20, s.x);
+    s.cycle += dt; s.open = (s.cycle % 3) < 1.2 ? 1 : 0;   // open 1.2 s out of every 3 s
+    if (!s.open && s.x > s.gate - 20 && s.x < s.gate + 20) { s.lives -= 1; s.x = 60; if (s.lives <= 0) s.over('Crushed'); }
+    if (s.x > 960) { s.score += 1; s.x = 60; s.cycle = s.rng() * 3; }
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 1000, 500);
+    c.fillStyle = '#8d99ae'; c.fillRect(0, 330, 1000, 10);
+    c.fillStyle = s.open ? '#06d6a0' : '#ef233c'; c.fillRect(s.gate - 15, s.open ? 120 : 200, 30, s.open ? 60 : 130);
+    c.fillStyle = '#ffd166'; c.fillRect(940, 250, 40, 80);
+    c.fillStyle = '#edf2f4'; c.fillRect(s.x - 15, 290, 30, 40);
+    s.text('Lives: ' + s.lives, 920, 25, 22, '#fff'); }
+});
+</script></body></html>

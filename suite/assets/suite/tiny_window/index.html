@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>tiny_window</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: the game is a small, native-size canvas in the top-left corner of an otherwise empty page.
+Suite.run({ title: 'MINI POP', width: 360, height: 240, fit: 'native', page: '#e9ecef', bg: '#3a0ca3', startHint: 'Click START',
+  reset(s) { s.targets = []; s.spawn = 0; s.miss = 0; },
+  update(s, dt) {
+    s.spawn -= dt;
+    if (s.spawn <= 0) { s.targets.push({ x: 25 + s.rng() * 310, y: 45 + s.rng() * 180, life: 2.5 }); s.spawn = 0.8; }
+    for (const p of s.clicks) { const i = s.targets.findIndex(t => Math.hypot(t.x - p.x, t.y - p.y) < 16); if (i >= 0) { s.score += 1; s.targets.splice(i, 1); } }
+    for (const t of s.targets) t.life -= dt;
+    s.miss += s.targets.filter(t => t.life <= 0).length; s.targets = s.targets.filter(t => t.life > 0);
+    if (s.miss >= 10) s.over('Missed');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#3a0ca3'; c.fillRect(0, 0, 360, 240);
+    for (const t of s.targets) { c.fillStyle = '#f72585'; c.beginPath(); c.arc(t.x, t.y, 13, 0, 7); c.fill(); }
+    s.text('Miss ' + s.miss + '/10', 310, 14, 12, '#fff'); }
+});
+document.body.style.justifyContent = 'flex-start'; document.body.style.alignItems = 'flex-start';
+</script></body></html>

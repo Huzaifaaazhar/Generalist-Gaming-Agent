@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>popup_break</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: mid-game interruptions. Every ~15 s play pauses behind a notice; only the letter it names resumes it.
+const LETTERS = 'cfgmpv';
+Suite.run({ title: 'COIN GARDEN', width: 1000, height: 625, bg: '#355e3b', startHint: 'Press Enter',
+  reset(s) { s.px = 500; s.py = 300; s.coins = []; s.next = 15; s.pause = null; for (let i = 0; i < 6; i++) s.coins.push(this.coin(s)); },
+  coin(s) { return { x: 60 + s.rng() * 880, y: 80 + s.rng() * 480 }; },
+  update(s, dt) {
+    if (s.pause) { if (s.pressed.includes(s.pause)) { s.pause = null; s.next = 12 + s.rng() * 6; } return; }
+    s.next -= dt;
+    if (s.next <= 0) { s.pause = LETTERS[Math.floor(s.rng() * LETTERS.length)]; return; }
+    const v = 260 * dt;
+    if (s.key('ArrowLeft')) s.px -= v; if (s.key('ArrowRight')) s.px += v;
+    if (s.key('ArrowUp')) s.py -= v; if (s.key('ArrowDown')) s.py += v;
+    s.px = Math.max(15, Math.min(985, s.px)); s.py = Math.max(50, Math.min(610, s.py));
+    s.coins = s.coins.map(c => Math.hypot(c.x - s.px, c.y - s.py) < 35 ? (s.score += 1, this.coin(s)) : c);
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#355e3b'; c.fillRect(0, 0, 1000, 625);
+    for (const k of s.coins) { c.fillStyle = '#ffd60a'; c.beginPath(); c.arc(k.x, k.y, 14, 0, 7); c.fill(); }
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(s.px, s.py, 18, 0, 7); c.fill();
+    if (s.pause) { c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(0, 0, 1000, 625);
+      c.fillStyle = '#f8f9fa'; c.fillRect(250, 200, 500, 220);
+      s.text('Garden break!', 500, 260, 36, '#212529');
+      s.text('Press the ' + s.pause.toUpperCase() + ' key to keep playing', 500, 340, 26, '#212529'); } }
+});
+</script></body></html>

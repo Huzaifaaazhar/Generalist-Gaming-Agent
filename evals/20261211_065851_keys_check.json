@@ -1,0 +1,62 @@
+{
+ "agent": "keys_check",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/tests/keys_agent.py",
+ "suite": "shift_dash",
+ "minutes": 1.0,
+ "seeds": 2,
+ "mean_score": 0.175,
+ "results": [
+  {
+   "game": "shift_dash",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 93.0,
+   "status": "ok",
+   "score": 0.25,
+   "raw_best": 5,
+   "steps": 299,
+   "speed": 0.787,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.006,
+   "latency_p90_s": 0.01,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 40.0,
+   "tools": {
+    "hold_keys": 297,
+    "press_key": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "shift_dash",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 93.6,
+   "status": "ok",
+   "score": 0.1,
+   "raw_best": 2,
+   "steps": 299,
+   "speed": 0.782,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.006,
+   "latency_p90_s": 0.009,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 48.6,
+   "tools": {
+    "hold_keys": 297,
+    "press_key": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  }
+ ]
+}

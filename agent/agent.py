@@ -149,7 +149,7 @@ class Frames:
         """Objects that stand out from their background colour: [(x, y, area, score)], x/y in 0..1.
 
         Background = the most common coarse colour. Foreground cells on a 64x40 grid are flood-filled into
-        components. A large component (a dialog, a panel, a board) is searched again with its own dominant
+        components. A component bigger than 2% of the screen (a dialog, a panel, a board, a small game canvas) is searched again with its own dominant
         colour as background, so buttons inside pop-ups are found too. Compact, mid-sized, contrasting
         components rank first (buttons, targets, pickups); huge regions and specks rank last."""
         img = self.color(jpeg) if jpeg is not None else self.last_rgb
@@ -197,7 +197,7 @@ class Frames:
                 continue
             n = len(comp)
             area = n / float(GW * GH)
-            if area > 0.08 and depth < 2 and (y1 - y0) >= 3 and (x1 - x0) >= 3:
+            if area > 0.02 and depth < 2 and (y1 - y0) >= 3 and (x1 - x0) >= 3:   # panels, dialogs, small game canvases
                 self._blobs_in(img, cy0 + y0, cx0 + x0, cy0 + y1, cx0 + x1, out, depth + 1)
             fill = n / float((y1 - y0) * (x1 - x0))
             con = float(diff[y0 * 4:y1 * 4, x0 * 4:x1 * 4][sub].mean()) / 255.0
@@ -319,6 +319,8 @@ class Agent:
             letters = [k for k in c["keys"] if len(k) == 1]
             for k in letters[:4]:
                 out.append(("shift " + k, lambda k=k: self._hold(["Shift", k], 150)))
+            for a in arrows[:4]:   # Shift + movement: sprint, dash, strafe
+                out.append(("shift+" + a, lambda a=a: self._hold(["Shift", a], self.rng.choice([600, 1500]))))
         if c["digits"]:
             out.append(("type number", lambda: self._type(str(self.rng.randint(0, 60)) + "\n")))
         if c["typing"] and not c["digits"]:

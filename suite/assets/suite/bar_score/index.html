@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>bar_score</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: no number on screen. Progress shows only as a filling bar; Space lifts a drifting needle.
+Suite.run({ title: 'STEADY HAND', width: 1000, height: 625, bg: '#264653', hud: false, startHint: 'Press Enter',
+  reset(s) { s.y = 300; s.v = 0; s.zone = 300; s.zv = 40; },
+  update(s, dt) {
+    s.v += (s.key(' ') || s.key('Space') ? -500 : 300) * dt; s.v *= 0.98; s.y += s.v * dt;
+    s.zone += s.zv * dt; if (s.zone < 150 || s.zone > 470) s.zv = -s.zv;
+    if (s.rng() < dt * 0.3) s.zv = (s.rng() - 0.5) * 160;
+    if (s.y < 40 || s.y > 585) { s.over('Needle lost'); return; }
+    if (Math.abs(s.y - s.zone) < 60) s.score += dt;
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#264653'; c.fillRect(0, 0, 1000, 625);
+    c.fillStyle = '#2a9d8f'; c.fillRect(400, s.zone - 60, 200, 120);
+    c.fillStyle = '#e9c46a'; c.fillRect(380, s.y - 4, 240, 8);
+    c.fillStyle = '#1b2f37'; c.fillRect(100, 590, 800, 20);
+    c.fillStyle = '#f4a261'; c.fillRect(100, 590, Math.min(800, 800 * s.score / 60), 20); }
+});
+</script></body></html>

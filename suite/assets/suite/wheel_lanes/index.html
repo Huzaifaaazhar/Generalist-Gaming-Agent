@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>wheel_lanes</title></head><body>
+<script src="../_lib/suite.js"></script>
+<script>
+// Edge case: the mouse wheel is the only steering control (no keys, no clicks in play).
+Suite.run({ title: 'WHEEL CATCH', width: 1000, height: 625, bg: '#1d3557', startHint: 'Click START',
+  reset(s) { s.lane = 2; s.items = []; s.spawn = 0; s.acc = 0; s.misses = 0; },
+  update(s, dt) {
+    s.acc += s.wheel;
+    while (s.acc >= 100) { s.lane = Math.min(4, s.lane + 1); s.acc -= 100; }
+    while (s.acc <= -100) { s.lane = Math.max(0, s.lane - 1); s.acc += 100; }
+    s.spawn -= dt;
+    if (s.spawn <= 0) { s.items.push({ lane: Math.floor(s.rng() * 5), y: -20, good: s.rng() < 0.7 }); s.spawn = 0.9; }
+    for (const it of s.items) it.y += 170 * dt;
+    for (const it of s.items) if (!it.done && it.y > 540 && it.y < 580 && it.lane === s.lane) {
+      it.done = true; if (it.good) s.score += 1; else { s.misses += 1; }
+    }
+    s.items = s.items.filter(it => it.y < 640 && !it.done);
+    if (s.misses >= 5) s.over('Too many red');
+  },
+  draw(s) { const c = s.ctx; c.fillStyle = '#1d3557'; c.fillRect(0, 0, 1000, 625);
+    for (let i = 0; i < 5; i++) { c.fillStyle = i === s.lane ? '#457b9d' : '#22406a'; c.fillRect(i * 200 + 5, 0, 190, 625); }
+    for (const it of s.items) { c.fillStyle = it.good ? '#80ed99' : '#e63946'; c.beginPath(); c.arc(it.lane * 200 + 100, it.y, 22, 0, 7); c.fill(); }
+    c.fillStyle = '#f1faee'; c.fillRect(s.lane * 200 + 50, 560, 100, 20);
+    s.text('Red: ' + s.misses + '/5', 920, 25, 22, '#fff'); }
+});
+</script></body></html>

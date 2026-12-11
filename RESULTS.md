@@ -304,6 +304,14 @@ edge 0.164). Shared 42 games: 0.196 against 0.224 in run 9. The same move-choose
 foreign_menu 1.0 -> 0.03, click_targets 0.79 -> 0.39, four_in_row 0.13 -> 0. A planner run with the fix
 is `kaggle/suite_eval` version 14.
 
+## Run 13: planner with the per-step reward fix (`logs/kaggle_suite_eval_v14/`)
+
+2 seeds (0.230 / 0.195). All 48: 0.212 (train 0.199, held-out 0.247, edge 0.210), against 0.198 for the
+fast layer alone (run 11) and 0.188 for run 12. Shared 42 games: 0.224, the same as run 9.
+The model helps on reading and typing games (text_quest 0.33 -> 0.75, typing_words 0.11 -> 0.40) and costs
+some real-time games (garden_wait 0.30 -> 0.11, jump_runner 0.31 -> 0.17, click_targets 0.78 -> 0.65).
+Given the competition score of 0.048, practice-suite gains of this size say little about the hidden games.
+
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2

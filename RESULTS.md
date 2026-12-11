@@ -238,7 +238,7 @@ Setup 20 s; planner server healthy; the local check played Off Line through the 
 opener 13, macro 26, skip 106, vlm 4; refused 0; the model read the score up to 33, ~1 s per reply);
 `GGAInferenceServer` loaded `Agent` and wrote the placeholder `submission.parquet`. No competition submission made.
 
-## Run 9: fast-layer fixes (`logs/kaggle_suite_eval_b6/`; planner part pending)
+## Run 9: fast-layer fixes and score credit (`logs/kaggle_suite_eval_b6/`, `logs/kaggle_suite_eval_v12/`)
 
 Fast layer only, 3 seeds, 42-game suite, same seeds as run 7. Fixes: held clicks kept held, letter keys
 read from "W to walk" / "A/D", the opener can cut a running program on a frozen screen, score credit
@@ -253,6 +253,19 @@ read from "W to walk" / "A/D", the opener can cut a running program on a frozen 
   mirror_walk 0.044 -> 0.067; hold_steady 0.25 -> 0.17, lane_dodger 0.44 -> 0.37, coin_clicker 0.15 -> 0.12.
 * Many practice games give the same screen for every seed, and any code change reshuffles the fast
   layer's random choices, so single-game moves of this size are mostly noise; only the mean is evidence.
+
+Planner (fast layer + Qwen3-VL 8B, score credit active), 2 seeds, same seeds as runs 7 and 8:
+
+| | seed 0 | seed 1 | mean | train | held-out | edge |
+|---|---|---|---|---|---|---|
+| planner, run 8 (submitted) | 0.219 | 0.206 | 0.212 | 0.166 | 0.232 | 0.245 |
+| planner, run 9 | 0.224 | 0.223 | 0.224 | 0.189 | 0.236 | 0.248 |
+
+* Both seeds up; the best planner result so far, but only 0.004 above run 7 (0.220), so a small gain.
+* Up: lane_dodger 0.38 -> 0.65, click_targets 0.54 -> 0.79, four_in_row 0 -> 0.13, text_quest 0.69 -> 0.81,
+  charge_launch 0 -> 0.075. Down: paddle_mouse 0.49 -> 0.19, dim_stars 0.86 -> 0.69, lap_timer 0.23 -> 0.13.
+* Sample games, read score, seeds 0 / 1: asteroid_capitalist 110 / 50, blarglike 2 / 8, cavebots 68.8 / 74.6,
+  off_line 114.2 / 117.0 (run 8: 120 / 10, 601 / 2, 79.8 / none, 96.2 / 114.2). Readings, not scores.
 
 ## Competition submission
 

@@ -237,3 +237,8 @@ RTX Pro 6000, no internet, code from dataset `huzaifaazhar05/gga-agent-code` (th
 Setup 20 s; planner server healthy; the local check played Off Line through the Game API (actions by source:
 opener 13, macro 26, skip 106, vlm 4; refused 0; the model read the score up to 33, ~1 s per reply);
 `GGAInferenceServer` loaded `Agent` and wrote the placeholder `submission.parquet`. No competition submission made.
+
+## Competition submission
+
+2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2
+(run 8 code), submission ref 59689315, status PENDING at submit time. Score: pending.

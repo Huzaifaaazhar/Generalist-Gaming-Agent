@@ -283,6 +283,20 @@ Newest fast layer (Shift+arrow holds, inner search down to 2% regions, drags fro
   moves by itself a 2-step double-click out-scored a 1-step click. Fixed: the reward is now per step.
   Also: inner search of a mid-sized region (2-8% of the screen) only when it is rectangular.
 
+## Run 11: per-step move reward (`logs/kaggle_suite_eval_b8/`)
+
+Fast layer only, 48 games, 3 seeds (0.186 / 0.216 / 0.192).
+
+| | all 48 | shared 42 | train | held-out | edge (24) |
+|---|---|---|---|---|---|
+| fast, run 9 (`b6`) | – | 0.197 | 0.140 | 0.235 | – |
+| fast, run 10 (`b7`) | 0.174 | 0.182 | 0.160 | 0.238 | 0.161 |
+| fast, run 11 (`b8`) | 0.198 | 0.211 | 0.189 | 0.247 | 0.187 |
+
+* Best fast-layer result so far; on the shared 42 games it equals the submitted planner (0.212).
+* foreign_menu back to 0.81, paddle_mouse 0.18 -> 0.50, lane_dodger 0.41 -> 0.63, jump_runner 0.22 -> 0.31.
+  Down: coin_clicker 0.38 -> 0.17, lap_timer 0.25 -> 0.10, consent_wall 0.21 -> 0.15.
+
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2

@@ -386,7 +386,12 @@ class Agent:
         return Action("sequence", {"steps": [up, down, up, down, up]})
 
     def _drag(self, w, h):
-        x, y = self.rng.randrange(w), self.rng.randrange(int(h * 0.7))
+        spots = self.frames.bright_spots(6) if self.rng.random() < 0.5 else []
+        if spots:   # grab an object (a block, a piece, a stone) rather than empty space
+            x, y = self.rng.choice(spots)
+            x, y = min(w - 1, int(x * w)), min(h - 1, int(y * h))
+        else:
+            x, y = self.rng.randrange(w), self.rng.randrange(int(h * 0.7))
         x2, y2 = self.rng.randrange(w), self.rng.randrange(h)
         self.busy_until = self.t_game + 1.5
         return Action("drag", {"x": x, "y": y, "x2": x2, "y2": y2, "hold_ms": 100})

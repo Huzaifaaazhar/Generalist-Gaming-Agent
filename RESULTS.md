@@ -307,4 +307,11 @@ is `kaggle/suite_eval` version 14.
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2
-(run 8 code), submission ref 59689315, status PENDING at submit time. Score: pending.
+(run 8 code), submission ref 59689315, status PENDING at submit time.
+
+**Scored 2026-12-11 (seen at 12:39 UTC): public score 0.048**, rank about 2,102 of 2,363 teams.
+Leaderboard on that day: best 0.588, top 20 all above 0.43, median 0.318, 10th percentile 0.042;
+273 teams at or below 0.05, 25 at exactly 0. The public score averages 16 games, 4 of them the sample games,
+which many teams solve with game-specific code (not allowed by our rule 1), so the median overstates general play.
+Even so, 0.048 is far below what the practice suite (0.21) predicted: the practice games do not predict the
+hidden games. No per-game breakdown is available.

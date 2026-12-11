@@ -267,6 +267,22 @@ Planner (fast layer + Qwen3-VL 8B, score credit active), 2 seeds, same seeds as 
 * Sample games, read score, seeds 0 / 1: asteroid_capitalist 110 / 50, blarglike 2 / 8, cavebots 68.8 / 74.6,
   off_line 114.2 / 117.0 (run 8: 120 / 10, 601 / 2, 79.8 / none, 96.2 / 114.2). Readings, not scores.
 
+## Run 10: 48-game suite, fast layer only (`logs/kaggle_suite_eval_b7/`)
+
+Newest fast layer (Shift+arrow holds, inner search down to 2% regions, drags from objects), 3 seeds.
+
+| | all 48 | shared 42 | shared 42 without foreign_menu | train | held-out | edge (24) |
+|---|---|---|---|---|---|---|
+| fast, run 9 (`b6`) | – | 0.197 | 0.177 | 0.140 | 0.235 | 0.231 (18) |
+| fast, run 10 (`b7`) | 0.174 | 0.182 | 0.186 | 0.160 | 0.238 | 0.161 |
+
+* New edge games: wheel_lanes 0.37, shift_dash 0.15, tiny_window 0.15, bar_score 0.03, popup_break 0.01,
+  sling_aim 0. coin_clicker 0.12 -> 0.38, memory_pairs 0 -> 0.10.
+* foreign_menu 1.0 -> 0.02 on all seeds: the move chooser locked onto double-clicks (263 of 599 replies).
+  Cause: each move was credited the screen change of every decision step it lasted, so in a game that
+  moves by itself a 2-step double-click out-scored a 1-step click. Fixed: the reward is now per step.
+  Also: inner search of a mid-sized region (2-8% of the screen) only when it is rectangular.
+
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2

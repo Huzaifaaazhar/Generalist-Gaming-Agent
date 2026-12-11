@@ -1,0 +1,97 @@
+{
+ "agent": "mock_credit",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "jump_runner,mine_flags,text_quest",
+ "minutes": 0.75,
+ "seeds": 1,
+ "mean_score": 0.2438232222222222,
+ "results": [
+  {
+   "game": "jump_runner",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 74.4,
+   "status": "ok",
+   "score": 0.21896966666666662,
+   "raw_best": 32.84544999999999,
+   "steps": 224,
+   "speed": 0.788,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.011,
+   "latency_p90_s": 0.018,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 2.8,
+   "tools": {
+    "click": 7,
+    "press_key": 11,
+    "sequence": 28,
+    "skip": 178
+   },
+   "read_score_max": 38.0,
+   "modes": {
+    "plan": 0,
+    "fast": 29
+   }
+  },
+  {
+   "game": "mine_flags",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 68.2,
+   "status": "ok",
+   "score": 0.5125,
+   "raw_best": 41,
+   "steps": 224,
+   "speed": 0.884,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.016,
+   "latency_p90_s": 0.04,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 29.4,
+   "tools": {
+    "click": 88,
+    "press_key": 25,
+    "scroll": 2,
+    "sequence": 50,
+    "skip": 53,
+    "wait": 6
+   },
+   "read_score_max": 35.0,
+   "modes": {
+    "plan": 30,
+    "fast": 73
+   }
+  },
+  {
+   "game": "text_quest",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 68.5,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 224,
+   "speed": 0.883,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.023,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 44.2,
+   "tools": {
+    "click": 25,
+    "press_key": 36,
+    "scroll": 1,
+    "sequence": 69,
+    "skip": 93
+   },
+   "read_score_max": 33.0,
+   "modes": {
+    "plan": 59,
+    "fast": 19
+   }
+  }
+ ]
+}

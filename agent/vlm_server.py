@@ -137,7 +137,7 @@ class MockBackend:
         if (p.get("frozen_s") or 0) > 2:
             return '{"note": "screen frozen, try start", "do": [["key","Enter",100],["click",500,620]]}'
         opts = ['["key","ArrowRight",300]', '["key","ArrowLeft",300]', '["key","Space",100]', '["click",500,500]']
-        return '{"pace": "%s", "note": "explore", "do": [%s]}' % (("fast", "slow")[self.n // 20 % 2], opts[self.n % len(opts)])
+        return '{"score": %d, "pace": "%s", "note": "explore", "do": [%s]}' % (self.n // 7, ("fast", "slow")[self.n // 20 % 2], opts[self.n % len(opts)])
 
 
 class HFBackend:

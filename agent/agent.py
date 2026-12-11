@@ -294,6 +294,7 @@ class Agent:
         self.last_read = None
         self.mode_rate = {"plan": [], "fast": []}   # score gained per second, per finished block
         self.blocks = 0
+        self.recent_macros: deque = deque(maxlen=64)   # (game time, macro name): credit for score the model reads
         self.pace_votes: deque = deque(maxlen=5)   # the model's view: does this game need reflexes or thought?
         self.last_do = None
         self.held_keys = False
@@ -413,6 +414,20 @@ class Agent:
             q.append(Action("click", {"x": w // 2, "y": h // 2}))
         self.opener_runs += 1
         return q
+
+    SCORE_CREDIT = 6.0   # in screen-change units, shared by the macros of the last CREDIT_WINDOW_S before a reading
+    CREDIT_WINDOW_S = 3.0
+
+    def _credit_score(self, shot_t, up):
+        """The model read a higher (lower) score on the screenshot taken at shot_t: credit (blame) the macros
+        sent in the seconds before it. Screen change alone rewards chaos; this ties the explorer to score.
+        A drop is often a restart, so it costs a third as much."""
+        names = [n for t, n in self.recent_macros if shot_t - self.CREDIT_WINDOW_S <= t <= shot_t]
+        if not names:
+            return
+        d = (self.SCORE_CREDIT if up else -self.SCORE_CREDIT / 3) / len(names)
+        for n in names:
+            self.macro_stats.setdefault(n, [0, 0.0])[1] += d
 
     def _pick_macro(self, macros):
         # optimistic bandit on screen change per try
@@ -597,6 +612,8 @@ class Agent:
                     self.scores.append(sc)
                     if self.last_read is not None and sc > self.last_read:
                         self.block_gain += min(sc - self.last_read, 1e6)   # a drop is a restart: no credit, no blame
+                    if self.last_read is not None and sc != self.last_read:
+                        self._credit_score(self.sent_at.get(got[0], self.t_game), sc > self.last_read)
                     self.last_read = sc
                 self.last_do = got[1].get("do")
                 pace = got[1].get("pace")
@@ -640,6 +657,7 @@ class Agent:
             name, fn = self._pick_macro(self.macros)
         self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
         self.cur_macro = name
+        self.recent_macros.append((self.t_game, name))
         act = fn()
         return Action(act.tool, act.params, {"src": "macro", "m": name, "rs": self.last_read, "mode": self.mode,
                                              "ic": None if self.idle_change is None else round(self.idle_change, 2)})

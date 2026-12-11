@@ -238,6 +238,22 @@ Setup 20 s; planner server healthy; the local check played Off Line through the 
 opener 13, macro 26, skip 106, vlm 4; refused 0; the model read the score up to 33, ~1 s per reply);
 `GGAInferenceServer` loaded `Agent` and wrote the placeholder `submission.parquet`. No competition submission made.
 
+## Run 9: fast-layer fixes (`logs/kaggle_suite_eval_b6/`; planner part pending)
+
+Fast layer only, 3 seeds, 42-game suite, same seeds as run 7. Fixes: held clicks kept held, letter keys
+read from "W to walk" / "A/D", the opener can cut a running program on a frozen screen, score credit
+(planner only, inactive here).
+
+| | mean | train | held-out | edge |
+|---|---|---|---|---|
+| fast only, run 7 (`b5`) | 0.199 | 0.140 | 0.237 | 0.234 |
+| fast only, run 9 (`b6`) | 0.197 | 0.140 | 0.235 | 0.231 |
+
+* No net change. charge_launch fired for the first time (0 -> 0.033), paddle_mouse 0.18 -> 0.30,
+  mirror_walk 0.044 -> 0.067; hold_steady 0.25 -> 0.17, lane_dodger 0.44 -> 0.37, coin_clicker 0.15 -> 0.12.
+* Many practice games give the same screen for every seed, and any code change reshuffles the fast
+  layer's random choices, so single-game moves of this size are mostly noise; only the mean is evidence.
+
 ## Competition submission
 
 2026-12-11 06:36 UTC, with the user's approval: notebook `huzaifaazhar05/gga-generalist-agent` version 2

@@ -149,7 +149,8 @@ class Frames:
         """Objects that stand out from their background colour: [(x, y, area, score)], x/y in 0..1.
 
         Background = the most common coarse colour. Foreground cells on a 64x40 grid are flood-filled into
-        components. A component bigger than 2% of the screen (a dialog, a panel, a board, a small game canvas) is searched again with its own dominant
+        components. A component bigger than 8% of the screen, or a rectangular one bigger than 2% (a dialog, a panel, a board,
+        a small game canvas), is searched again with its own dominant
         colour as background, so buttons inside pop-ups are found too. Compact, mid-sized, contrasting
         components rank first (buttons, targets, pickups); huge regions and specks rank last."""
         img = self.color(jpeg) if jpeg is not None else self.last_rgb
@@ -197,9 +198,13 @@ class Frames:
                 continue
             n = len(comp)
             area = n / float(GW * GH)
-            if area > 0.02 and depth < 2 and (y1 - y0) >= 3 and (x1 - x0) >= 3:   # panels, dialogs, small game canvases
-                self._blobs_in(img, cy0 + y0, cx0 + x0, cy0 + y1, cx0 + x1, out, depth + 1)
             fill = n / float((y1 - y0) * (x1 - x0))
+            # search inside big regions, and inside mid-sized ones only when rectangular (a panel, a dialog, a
+            # small game canvas): inside a round object (a balloon, a coin) the bounding-box corners are just
+            # background and would be ranked as targets
+            panel = area > 0.08 or (area > 0.02 and fill > 0.85)
+            if panel and depth < 2 and (y1 - y0) >= 3 and (x1 - x0) >= 3:
+                self._blobs_in(img, cy0 + y0, cx0 + x0, cy0 + y1, cx0 + x1, out, depth + 1)
             con = float(diff[y0 * 4:y1 * 4, x0 * 4:x1 * 4][sub].mean()) / 255.0
             size_pen = 1.0 if 0.002 <= area <= 0.08 else (0.3 if area < 0.25 else 0.05)
             out.append((((px.mean() + x0 * 4 + 0.5) / 4 + cx0) / GW, ((py.mean() + y0 * 4 + 0.5) / 4 + cy0) / GH,
@@ -277,7 +282,7 @@ class Agent:
         self.busy_until = 0.0            # game time until which the running program should finish
         self.frozen_since = None
         self.changes = deque(maxlen=50)  # recent per-step screen change
-        self.macro_stats: dict = {}      # macro name -> [tries, total change]
+        self.macro_stats: dict = {}      # macro name -> [tries, total change, decision steps it ran]
         self.cur_macro = None
         self.cur_macro_start_change = 0.0
         self.idle_change = None          # EMA of screen change while nothing new was sent (the game's own motion)
@@ -434,14 +439,14 @@ class Agent:
             return
         d = (self.SCORE_CREDIT if up else -self.SCORE_CREDIT / 3) / len(names)
         for n in names:
-            self.macro_stats.setdefault(n, [0, 0.0])[1] += d
+            self.macro_stats.setdefault(n, [0, 0.0, 0])[1] += d
 
     def _pick_macro(self, macros):
         # optimistic bandit on screen change per try
         best, best_v = None, -1.0
         for name, fn in macros:
-            n, tot = self.macro_stats.get(name, [0, 0.0])
-            v = (tot / n if n else 5.0) + 2.0 * (1.0 / (1 + n)) + self.rng.random() * 0.5
+            n, tot, steps = self.macro_stats.get(name, [0, 0.0, 0])
+            v = (tot / steps if steps else 5.0) + 2.0 * (1.0 / (1 + n)) + self.rng.random() * 0.5
             if v > best_v:
                 best, best_v = (name, fn), v
         return best
@@ -592,8 +597,9 @@ class Agent:
         # credit the macro that was running for the change it produced
         base = self.idle_change if self.idle_change is not None else 0.0
         if self.cur_macro is not None:
-            st = self.macro_stats.setdefault(self.cur_macro, [0, 0.0])
+            st = self.macro_stats.setdefault(self.cur_macro, [0, 0.0, 0])
             st[1] += max(-2.0, min(change, 20.0) - base)   # only change beyond what the game does by itself
+            st[2] += 1   # per step, so long programs (holds, sequences) are not favoured just for lasting longer
         if self.last_tool in ("skip", "wait") and self.t_game >= self.busy_until:
             self.idle_change = change if self.idle_change is None else 0.8 * self.idle_change + 0.2 * change
 
@@ -662,7 +668,7 @@ class Agent:
             name, fn = self.rng.choice(self.macros)
         else:
             name, fn = self._pick_macro(self.macros)
-        self.macro_stats.setdefault(name, [0, 0.0])[0] += 1
+        self.macro_stats.setdefault(name, [0, 0.0, 0])[0] += 1
         self.cur_macro = name
         self.recent_macros.append((self.t_game, name))
         act = fn()

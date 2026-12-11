@@ -1,0 +1,192 @@
+{
+ "agent": "fast_diag2",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "charge_launch,raycast_maze,portrait_catch",
+ "minutes": 1.0,
+ "seeds": 2,
+ "mean_score": 0.04666666666666667,
+ "results": [
+  {
+   "game": "charge_launch",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 118.0,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.608,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.015,
+   "latency_p90_s": 0.031,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 1.4,
+   "tools": {
+    "click": 66,
+    "drag": 16,
+    "press_key": 2,
+    "sequence": 42,
+    "skip": 127,
+    "wait": 46
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 168
+   }
+  },
+  {
+   "game": "charge_launch",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 116.8,
+   "status": "ok",
+   "score": 0.1,
+   "raw_best": 2,
+   "steps": 299,
+   "speed": 0.614,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.025,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 3.8,
+   "tools": {
+    "click": 24,
+    "drag": 35,
+    "press_key": 6,
+    "sequence": 15,
+    "skip": 210,
+    "wait": 9
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 76
+   }
+  },
+  {
+   "game": "portrait_catch",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 80.3,
+   "status": "ok",
+   "score": 0.08,
+   "raw_best": 4,
+   "steps": 299,
+   "speed": 0.965,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.018,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 7.8,
+   "tools": {
+    "click": 16,
+    "drag": 7,
+    "press_key": 19,
+    "scroll": 1,
+    "sequence": 22,
+    "skip": 232,
+    "wait": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 39
+   }
+  },
+  {
+   "game": "portrait_catch",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 81.0,
+   "status": "ok",
+   "score": 0.1,
+   "raw_best": 5,
+   "steps": 299,
+   "speed": 0.964,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.011,
+   "latency_p90_s": 0.018,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 5.6,
+   "tools": {
+    "click": 15,
+    "drag": 2,
+    "press_key": 19,
+    "scroll": 1,
+    "sequence": 31,
+    "skip": 229,
+    "wait": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 42
+   }
+  },
+  {
+   "game": "raycast_maze",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 109.9,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.655,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.02,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 8.6,
+   "tools": {
+    "click": 15,
+    "press_key": 33,
+    "scroll": 1,
+    "sequence": 20,
+    "skip": 229,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 34
+   }
+  },
+  {
+   "game": "raycast_maze",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 110.4,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.655,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.012,
+   "latency_p90_s": 0.019,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 8.6,
+   "tools": {
+    "click": 15,
+    "press_key": 33,
+    "scroll": 1,
+    "sequence": 20,
+    "skip": 229,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 34
+   }
+  }
+ ]
+}

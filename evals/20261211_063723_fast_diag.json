@@ -1,0 +1,190 @@
+{
+ "agent": "fast_diag",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "raycast_maze,dom_bakery,tutorial_gate,snake_wasd,vault_code,charge_launch",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.0001111111111111111,
+ "results": [
+  {
+   "game": "charge_launch",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 155.5,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.507,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.016,
+   "latency_p90_s": 0.038,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 3.0,
+   "tools": {
+    "click": 78,
+    "drag": 37,
+    "press_key": 3,
+    "sequence": 66,
+    "skip": 66,
+    "wait": 49
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 227
+   }
+  },
+  {
+   "game": "dom_bakery",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 139.3,
+   "status": "ok",
+   "score": 0.0006666666666666666,
+   "raw_best": 2,
+   "steps": 299,
+   "speed": 0.577,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.015,
+   "latency_p90_s": 0.024,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 47.8,
+   "tools": {
+    "click": 158,
+    "press_key": 62,
+    "scroll": 7,
+    "sequence": 23,
+    "skip": 23,
+    "wait": 26
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 98
+   }
+  },
+  {
+   "game": "raycast_maze",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 144.5,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.552,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.023,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 8.6,
+   "tools": {
+    "click": 15,
+    "press_key": 33,
+    "scroll": 1,
+    "sequence": 20,
+    "skip": 229,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 34
+   }
+  },
+  {
+   "game": "snake_wasd",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 134.6,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.606,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.014,
+   "latency_p90_s": 0.023,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 10.2,
+   "tools": {
+    "click": 23,
+    "press_key": 35,
+    "scroll": 1,
+    "sequence": 26,
+    "skip": 213,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 38
+   }
+  },
+  {
+   "game": "tutorial_gate",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 161.1,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": null,
+   "steps": 299,
+   "speed": 0.493,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.024,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 14.2,
+   "tools": {
+    "click": 36,
+    "press_key": 47,
+    "scroll": 2,
+    "sequence": 25,
+    "skip": 188,
+    "wait": 1
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 41
+   }
+  },
+  {
+   "game": "vault_code",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 137.5,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 299,
+   "speed": 0.589,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.013,
+   "latency_p90_s": 0.021,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 34.8,
+   "tools": {
+    "click": 65,
+    "press_key": 69,
+    "scroll": 4,
+    "sequence": 23,
+    "skip": 136,
+    "wait": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 34
+   }
+  }
+ ]
+}

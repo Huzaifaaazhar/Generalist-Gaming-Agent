@@ -79,6 +79,10 @@ def parse_controls(text: str) -> dict:
             add(ch.lower())
     for m in re.finditer(r"'([A-Za-z0-9])'", t):
         add(m.group(1).lower())
+    for m in re.finditer(r"\b([A-Z0-9])\s*/\s*([A-Z0-9])\b", t):   # "A/D", "Q/E"
+        add(m.group(1).lower(), m.group(2).lower())
+    for m in re.finditer(r"\b([B-HJ-Z])\s+(?:to|for)\s+[a-z]", t):   # "W to walk", "F for fire" (not "A"/"I")
+        add(m.group(1).lower())
     digits = bool(re.search(r"\b(digits?\b|number keys|type (the )?(answers?|digits|numbers?))", low))
     typing = bool(re.search(r"\btype\b|\btyping\b|\bletters\b|\bwords?\b", low))
     mouse = {
@@ -327,8 +331,7 @@ class Agent:
         if m["drag"]:
             out.append(("drag", lambda: self._drag(w, h)))
         if m["hold"]:
-            out.append(("hold mouse", lambda: Action("drag", {"x": w // 2, "y": h // 2, "x2": w // 2, "y2": h // 2,
-                                                              "hold_ms": self.rng.choice([400, 900, 1500, 2000])})))
+            out.append(("hold mouse", lambda: self._hold_mouse(w, h)))
         if m["move"]:
             out.append(("move", lambda: Action("move", {"x": self.rng.randrange(w), "y": self.rng.randrange(h)})))
             out.append(("sweep", lambda: self._sweep(w, h)))
@@ -341,6 +344,18 @@ class Agent:
     def _hold(self, keys, ms):
         self.busy_until = self.t_game + ms / 1000
         return Action("sequence", {"steps": [{"keys": keys, "duration_ms": ms}, {"keys": [], "duration_ms": 0}]})
+
+    def _hold_mouse(self, w, h):
+        """A held click (charge, aim): wait for it to finish, since any new reply releases the button."""
+        ms = self.rng.choice([400, 900, 1500, 2000])
+        if self.rng.random() < 0.5:
+            x, y = w // 2, h // 2
+        else:
+            spots = self.frames.bright_spots(6)
+            x, y = self.rng.choice(spots) if spots else (0.5, 0.5)
+            x, y = min(w - 1, int(x * w)), min(h - 1, int(y * h))
+        self.busy_until = self.t_game + ms / 1000 + 0.15
+        return Action("drag", {"x": x, "y": y, "x2": x, "y2": y, "hold_ms": ms})
 
     def _type(self, text):
         steps = []
@@ -600,18 +615,21 @@ class Agent:
 
         self._arbitrate()
 
-        # 2. let a running program finish
-        if self.t_game < self.busy_until:
-            return Action("skip", {})
-
-        # 3. opener (start screens, game over, frozen screens); the model handles screens while it drives
+        # 2. opener (start screens, game over, frozen screens); the model handles screens while it drives.
+        # Checked before a running program: a long hold on a screen that no longer changes (game over) only
+        # wastes time, so a frozen screen cuts it short.
         driving = self.planner is not None and self.planner.ok and self.mode == "plan"
         if frozen > (8.0 if driving else 2.5) and not self.opener_queue and self.rng.random() < 0.5:
             self.opener_queue = self._opener(w, h)
             self.frozen_since = self.t_game
+            self.busy_until = 0.0
         if self.opener_queue:
             self.cur_macro = None
             return Action(*_unpack(self.opener_queue.popleft()), {"src": "opener"})
+
+        # 3. let a running program finish
+        if self.t_game < self.busy_until:
+            return Action("skip", {})
 
         # 4. explore/exploit macro actions from the brief's controls
         if driving and self.vlm_plans:

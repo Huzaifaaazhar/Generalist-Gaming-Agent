@@ -1,0 +1,19 @@
+{
+  "id": "huzaifaazhar05/gga-fast-agent",
+  "title": "GGA Fast Agent",
+  "code_file": "gga-submission.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "huzaifaazhar05/gga-agent-code"
+  ],
+  "competition_sources": [
+    "generalist-gaming-agent"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}

@@ -15,3 +15,4 @@ Every model or dataset used, with license, URL and version. Only public, openly 
 
 Test-only (dev container, random weights, never shipped): `trl-internal-testing/tiny-Qwen3VLForConditionalGeneration`,
 `tiny-random/gemma-4-dense` from Hugging Face.
+| Qwen3-VL-30B-A3B-Instruct | VLM (MoE, 3B active) | `qwen-lm/qwen-3-vl/Transformers/30b-a3b-instruct/1` | Apache 2.0 | Planner candidate, sample-game eval 2026-12-12 |

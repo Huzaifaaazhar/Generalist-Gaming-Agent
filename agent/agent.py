@@ -560,7 +560,7 @@ class Agent:
         self.block_start = 0.0
         self.block_gain = 0.0                  # score gained in this block, from the model's readings
         self.last_read = None
-        self.mode_rate = {"plan": [], "fast": []}   # score gained per second, per finished block
+        self.mode_rate = {"plan": [], "fast": [], "calm": []}   # score gained per second, per finished block
         self.blocks = 0
         self.recent_macros: deque = deque(maxlen=64)   # (game time, macro name): credit for score the model reads
         self.pace_votes: deque = deque(maxlen=5)   # the model's view: does this game need reflexes or thought?
@@ -807,9 +807,11 @@ class Agent:
         """Who drives this game. The fast layer starts. A real-time game (the screen moves by itself) stays
         with it, unless its brief asks for typed text: the model is too slow to drive one, and a trial costs lives. A game that waits for the player
         gets blocks of BLOCK_S seconds for each driver, then the one whose score (read off the screen by the
-        model) rises faster drives, with one block of the other every 4th; a tie goes to the fast layer."""
+        model) rises faster drives, with one block of the other every 4th; a tie goes to the fast layer.
+        A real-time game compares the fast layer's busy play with calm play (it mostly holds still) the same
+        way: in many such games constant random input is what loses lives."""
         if self.planner is None or not self.planner.ok:
-            self.mode = "fast"
+            self.mode = os.environ.get("GGA_FORCE_MODE", "fast")   # testing only: force a style without a model
             return
         if self.t_game - self.block_start < self.BLOCK_S:
             return
@@ -821,8 +823,16 @@ class Agent:
         if self.ctrl and self.ctrl.get("lower"):
             static = False   # lower wins: the score-rate comparison would reward a ticking clock
         r = {m: (sum(v[-3:]) / len(v[-3:]) if v else None) for m, v in self.mode_rate.items()}
-        if not static:
+        if self.ctrl and self.ctrl.get("lower"):
             new = "fast"
+        elif not static:
+            # a real-time game: busy play against calm play (mostly hold still), by the score rate
+            if r["calm"] is None:
+                new = "calm"
+            elif self.blocks % 4 == 0:
+                new = "fast" if self.mode == "calm" else "calm"
+            else:
+                new = "calm" if r["calm"] > (r["fast"] or 0) else "fast"
         elif r["plan"] is None:
             new = "plan"
         elif self.blocks % 4 == 0:
@@ -974,6 +984,9 @@ class Agent:
                 act = self._hold([c[0]], c[1])
                 return Action(act.tool, act.params, {"src": "steer", "k": c[0], "mode": self.mode,
                                                      "pl": str(self.steer.player), "pos": self.steer.pos})
+        if self.mode == "calm" and self.rng.random() < 0.8:
+            self.cur_macro = None
+            return Action("skip", {}, {"src": "calm", "mode": self.mode})
         if self.ctrl.get("fire") and frozen < 1.0 and self.rng.random() < 0.7:
             # an aim-and-fire game: keep shooting at what moves, fly meanwhile
             self.cur_macro = "aim fire"

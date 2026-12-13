@@ -41,6 +41,7 @@ except Exception:  # pragma: no cover
     Image = None
 
 FPS = 20
+STEER = os.environ.get("GGA_STEER", "0") == "1"   # colour-goal steering: off until it beats the fast layer
 PLAN_MAX_AGE_S = 8.0     # use a plan whose screenshot is at most this old
 PLAN_TIMEOUT_S = 15.0    # ask again if no answer came back by then
 GW, GH = 64, 40      # object grid (cells of 4x4 pixels on a 256x160 colour thumbnail)
@@ -277,8 +278,10 @@ class Steer:
         self.player = None          # signature
         self.pos = None             # (x, y) last seen, 0..1
         self.key_vec: dict = {}     # key -> mean displacement of the player
-        self.probe = None           # (key, blobs before)
+        self.probe = None           # (key, grey thumbnail before)
         self.probes = 0             # deliberate probes made so far
+        self.last_probe = None      # (key, moving clusters) of the previous probe
+        self.obs: dict = {}         # key -> player displacements seen while it was held
         names = [n for n in COLOURS if n not in ("gray", "gold", "lime", "violet")]
         protos = [(n, c) for n in names for c in COLOURS[n]] + [("_", c) for c in NEUTRAL]
         self._proto_names = [n for n, _ in protos]
@@ -316,69 +319,115 @@ class Steer:
         px = img[min(h - 1, int(y * h)), min(w - 1, int(x * w))]
         return (self.name_of(px), int(round(math.log2(max(area, 1e-5) * 1e4))))
 
-    # -- learning which object is the player
-    def start_probe(self, key, img, blobs):
-        if img is not None:
-            self.probe = (key, [(b, self.signature(img, b)) for b in blobs])
+    # -- learning which object is the player (motion, not colour: the player may overlap things of its colour)
+    @staticmethod
+    def flow(g0, g1, r=8, bs=4):
+        """Coarse block motion between two 64x40 grey thumbnails: (moving clusters, grid flow).
+        Each cluster: (x, y, dx, dy, blocks) in screen fractions, position after the motion."""
+        H, W = g0.shape
+        gh, gw = H // bs, W // bs
+        pad = np.pad(g1, r, mode="edge")
+        best = np.full((gh, gw), np.inf, dtype=np.float32)
+        fx = np.zeros((gh, gw), dtype=np.int32)
+        fy = np.zeros((gh, gw), dtype=np.int32)
+        sad0 = None
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                sh = pad[r + dy:r + dy + H, r + dx:r + dx + W]
+                sad = np.abs(sh - g0)[:gh * bs, :gw * bs].reshape(gh, bs, gw, bs).sum(axis=(1, 3))
+                if dx == 0 and dy == 0:
+                    sad0 = sad
+                m = sad < best - 1e-3
+                best[m], fx[m], fy[m] = sad[m], dx, dy
+        moving = (np.abs(fx) + np.abs(fy) > 0) & (best < sad0 * 0.6) & (sad0 > 40 * bs)
+        seen = np.zeros_like(moving)
+        clusters = []
+        for y0, x0 in zip(*np.nonzero(moving)):
+            if seen[y0, x0]:
+                continue
+            stack, comp = [(y0, x0)], []
+            seen[y0, x0] = True
+            while stack:
+                y, x = stack.pop()
+                comp.append((y, x))
+                for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if (0 <= ny < gh and 0 <= nx < gw and moving[ny, nx] and not seen[ny, nx]
+                            and abs(fx[ny, nx] - fx[y, x]) <= 2 and abs(fy[ny, nx] - fy[y, x]) <= 2):
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+            if len(comp) > 0.25 * gh * gw:
+                continue   # the whole screen moved: a camera scroll, not an object
+            mdx = float(np.mean([fx[c] for c in comp])) / W
+            mdy = float(np.mean([fy[c] for c in comp])) / H
+            cx = (float(np.mean([c[1] for c in comp])) + 0.5) / gw
+            cy = (float(np.mean([c[0] for c in comp])) + 0.5) / gh
+            clusters.append((cx + mdx, cy + mdy, mdx, mdy, len(comp)))
+        return clusters
 
-    def end_probe(self, img, blobs):
-        if self.probe is None or img is None:
+    def start_probe(self, key, grey):
+        if grey is not None:
+            self.probe = (key, grey.copy())
+
+    def end_probe(self, grey):
+        """Compare the moving objects of this probe with the previous one's: an object near where the last
+        probe left one, moving differently now that a different key is held, is the player."""
+        if self.probe is None or grey is None:
             return
-        key, before = self.probe
+        key, g0 = self.probe
         self.probe = None
-        after = [(b, self.signature(img, b)) for b in blobs]
-        for b0, s0 in before:
-            # the player is one object of its kind; it may change colour (damage, power-ups), so the match
-            # after the probe is the nearest object of about the same size
-            if sum(1 for _, s in before if s == s0) != 1 or b0[2] > 0.05:
-                continue
-            cands = [(math.hypot(b1[0] - b0[0], b1[1] - b0[1]), b1) for b1, _ in after
-                     if 0.6 < b1[2] / max(b0[2], 1e-9) < 1.6]
-            if not cands:
-                continue
-            dist, b1 = min(cands, key=lambda c: c[0])
-            if dist > 0.25:
-                continue
-            self.stats.setdefault(s0, {}).setdefault(key, []).append((b1[0] - b0[0], b1[1] - b0[1]))
+        clusters = self.flow(g0, grey)
+        last = self.last_probe
+        self.last_probe = (key, clusters)
+        if self.player is not None:   # known: follow it with the cluster that moves as this key should
+            kv = self.key_vec.get(key)
+            if kv is not None and clusters:
+                def fit(c):
+                    d = math.hypot(c[2] - kv[0], c[3] - kv[1]) + (math.hypot(c[0] - self.pos[0], c[1] - self.pos[1])
+                                                                 if self.pos else 0)
+                    return d
+                c = min(clusters, key=fit)
+                if math.hypot(c[2] - kv[0], c[3] - kv[1]) < max(0.03, 0.6 * math.hypot(*kv)):
+                    self.pos = (c[0], c[1])
+                    self.obs.setdefault(key, []).append((c[2], c[3]))
+                    self._decide()
+            return
+        if last is None or last[0] == key:
+            return
+        best, best_v = None, 0.0
+        for c in clusters:
+            for q in last[1]:
+                if min(c[4], q[4]) < 2:
+                    continue   # a single block is too easily a mismatch
+                start = (c[0] - c[2], c[1] - c[3])
+                if math.hypot(start[0] - q[0], start[1] - q[1]) > 0.12:
+                    continue
+                n1, n2 = math.hypot(c[2], c[3]), math.hypot(q[2], q[3])
+                diff = math.hypot(c[2] - q[2], c[3] - q[3])
+                if min(n1, n2) > 0.015 and diff > 0.8 * max(n1, n2):   # its motion changed with the key
+                    v = diff * min(c[4], q[4])
+                    if v > best_v:
+                        best, best_v = (c, q), v
+        if best is not None:
+            c, q = best
+            self.obs.setdefault(key, []).append((c[2], c[3]))
+            self.obs.setdefault(last[0], []).append((q[2], q[3]))
+            self.pos = (c[0], c[1])
         self._decide()
 
     def _decide(self):
-        best, best_v = None, 0.0
-        for sig, per in self.stats.items():
-            per = {k: v[-8:] for k, v in per.items() if len(v) >= self.MIN_EVENTS}
-            means = {k: (sum(d[0] for d in v) / len(v), sum(d[1] for d in v) / len(v)) for k, v in per.items()}
-            if len(means) < 2:
+        means = {}
+        for k, v in self.obs.items():
+            v = v[-8:]
+            if len(v) < self.MIN_EVENTS:
                 continue
-            # key-dependence: spread of the per-key mean motions (obstacles move alike under every key) ...
-            mx = sum(m[0] for m in means.values()) / len(means)
-            my = sum(m[1] for m in means.values()) / len(means)
-            spread = sum(math.hypot(m[0] - mx, m[1] - my) for m in means.values()) / len(means)
-            # ... against how much the same key's results disagree (a mismatched object is noise)
-            noise = sum(math.hypot(d[0] - means[k][0], d[1] - means[k][1]) for k, v in per.items() for d in v) / \
-                sum(len(v) for v in per.values())
-            v = spread / (noise + 0.01)
-            if spread > 0.02 and v > best_v:
-                best, best_v = (sig, means), v
-        if best is not None and best_v > 1.5:
-            self.player, self.key_vec = best[0], {k: (m[0] - 0, m[1] - 0) for k, m in best[1].items()}
+            mx, my = sum(d[0] for d in v) / len(v), sum(d[1] for d in v) / len(v)
+            noise = sum(math.hypot(d[0] - mx, d[1] - my) for d in v) / len(v)
+            if math.hypot(mx, my) > 0.015 and noise < 0.6 * math.hypot(mx, my):
+                means[k] = (mx, my)
+        if len(means) >= 2:
+            self.player, self.key_vec = "motion", means
 
     def locate(self, img, blobs):
-        if self.player is None or img is None:
-            return None
-        size = 2 ** self.player[1] / 1e4
-        same = [b for b in blobs if self.signature(img, b) == self.player]
-        near = [b for b in blobs if 0.5 < b[2] / size < 2.0]
-        ref = self.pos
-        if ref is not None:   # follow the object we were tracking, whatever colour it shows now
-            close = [b for b in near if math.hypot(b[0] - ref[0], b[1] - ref[1]) < 0.15]
-            cands = close or same
-        else:
-            cands = same
-        if not cands:
-            return self.pos
-        ref = ref or (0.5, 0.5)
-        b = min(cands, key=lambda b: math.hypot(b[0] - ref[0], b[1] - ref[1]))
-        self.pos = (b[0], b[1])
         return self.pos
 
     # -- steering
@@ -394,7 +443,7 @@ class Steer:
         if len(rx):
             dx, dy = (p[0] - (rx + 0.5) / w), (p[1] - (ry + 0.5) / h)
             d2 = dx * dx + dy * dy
-            near = d2 < 0.2 ** 2
+            near = (d2 < 0.2 ** 2) & (d2 > 0.03 ** 2)
             if near.any():
                 wgt = 1.0 / (d2[near] + 0.002)
                 vx += float((dx[near] * wgt).sum()) / len(rx) * 0.02
@@ -404,8 +453,11 @@ class Steer:
         if len(ax):
             dx, dy = ((ax + 0.5) / w - p[0]), ((ay + 0.5) / h - p[1])
             d = np.hypot(dx, dy)
+            keep = d > 0.035           # the player's own pixels are not a goal
+            dx, dy, d = dx[keep], dy[keep], d[keep]
+        if len(ax) and len(d):
             i = int(d.argmin())
-            on_goal = d[i] < 0.04
+            on_goal = d[i] < 0.06
             if not on_goal:
                 vx += float(dx[i]) / (float(d[i]) + 1e-6) * 0.5
                 vy += float(dy[i]) / (float(d[i]) + 1e-6) * 0.5
@@ -683,7 +735,7 @@ class Agent:
 
     def _pick_macro(self, macros):
         # optimistic bandit on screen change per try
-        best, best_v = None, -1.0
+        best, best_v = None, -math.inf   # every move can score below 0 (less change than the game's own motion)
         for name, fn in macros:
             n, tot, steps = self.macro_stats.get(name, [0, 0.0, 0])
             v = (tot / steps if steps else 5.0) + 2.0 * (1.0 / (1 + n)) + self.rng.random() * 0.5
@@ -823,7 +875,7 @@ class Agent:
         w, h = int(info.get("width", 1600)), int(info.get("height", 1000))
         if self.ctrl is None:
             self.ctrl = parse_controls(info.get("controls", "") + " " + info.get("description", ""))
-            if np is not None:
+            if np is not None and STEER:
                 self.steer = Steer(parse_goals(info.get("description", "") + ". " + info.get("controls", "")))
             self.macros = self._macros(w, h)
             self.opener_queue = self._opener(w, h)
@@ -833,8 +885,8 @@ class Agent:
         combat = bool(self.ctrl and self.ctrl.get("fire"))
         if combat or (self.steer is not None and self.steer.goals["attract"] + self.steer.goals["repel"]):
             self.blobs_prev, self.blobs_now = self.blobs_now, self.frames.blobs()
-            if self.steer.probe is not None and self.t_game >= self.busy_until:
-                self.steer.end_probe(self.frames.last_rgb, self.blobs_now)
+            if self.steer is not None and self.steer.probe is not None and self.t_game >= self.busy_until:
+                self.steer.end_probe(self.frames.last)
         if change < 0.3:
             self.frozen_since = self.frozen_since if self.frozen_since is not None else self.t_game
         else:
@@ -918,7 +970,7 @@ class Agent:
                 if not c[0]:
                     return Action("skip", {}, {"src": "steer", "mode": self.mode, "pl": str(self.steer.player),
                                                "pos": self.steer.pos})
-                self.steer.start_probe(c[0], self.frames.last_rgb, self.blobs_now)
+                self.steer.start_probe(c[0], self.frames.last)
                 act = self._hold([c[0]], c[1])
                 return Action(act.tool, act.params, {"src": "steer", "k": c[0], "mode": self.mode,
                                                      "pl": str(self.steer.player), "pos": self.steer.pos})
@@ -935,7 +987,7 @@ class Agent:
             # learn the controls: which object moves, and how, for each direction key
             k = dirs[self.steer.probes % len(dirs)]
             self.steer.probes += 1
-            self.steer.start_probe(k, self.frames.last_rgb, self.blobs_now)
+            self.steer.start_probe(k, self.frames.last)
             self.cur_macro = None
             act = self._hold([k], 300)
             return Action(act.tool, act.params, {"src": "probe", "k": k, "mode": self.mode})
@@ -946,7 +998,7 @@ class Agent:
         parts = name.split(" ")
         if (self.steer is not None and len(parts) == 2 and parts[0] in ("tap", "hold", "long")
                 and parts[1] in ARROWS + WASD and self.blobs_now):
-            self.steer.start_probe(parts[1], self.frames.last_rgb, self.blobs_now)
+            self.steer.start_probe(parts[1], self.frames.last)
         self.macro_stats.setdefault(name, [0, 0.0, 0])[0] += 1
         self.cur_macro = name
         self.recent_macros.append((self.t_game, name))

@@ -1,0 +1,60 @@
+{
+ "agent": "fire_ac2",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "asteroid_capitalist",
+ "minutes": 3.0,
+ "seeds": 2,
+ "mean_score": 0.0,
+ "results": [
+  {
+   "game": "asteroid_capitalist",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 391.6,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 636,
+   "speed": 0.356,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.024,
+   "latency_p90_s": 0.033,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 0.0,
+   "tools": {
+    "skip": 636
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "asteroid_capitalist",
+   "seed": 1,
+   "rc": 0,
+   "wall_s": 391.6,
+   "status": "ok",
+   "score": 0.0,
+   "raw_best": 0,
+   "steps": 636,
+   "speed": 0.355,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.024,
+   "latency_p90_s": 0.032,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.0,
+   "tools": {
+    "skip": 636
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  }
+ ]
+}

@@ -348,3 +348,14 @@ Capitalist (dollars from kills). Kaggle RTX Pro 6000, 10-minute episodes as in t
   asteroid_capitalist 0.090 / 0.120 ($520 / $690), about 4x the old fast layer in a third of the time.
 * Colour-goal steering (find the player by key probes, steer by "collect blue" / "avoid orange"): the
   colour-region detector merges Off Line's car with the line it drives on, so the player is not found yet.
+
+## Run 14: busy vs calm over all 50 games (local, 2 min, 1 seed)
+
+| Style | Mean over 50 games |
+| --- | --- |
+| Busy (default) | 0.185 |
+| Calm (skip 80% of macro turns) | 0.110 |
+
+Calm won only on 6 games, all dodge/avoid games (off_line 0.06→0.12, lane_dodger 0.33→0.65, gravity_flip 0.20→0.60, paddle_mouse, tutorial_gate, scroll_finder); busy won on 17. The six-game sample that favoured calm was not representative. Busy stays the default; calm is only tried per game when the planner can read a score.
+
+Kaggle run b9 (older code, steering on, fast only, 50 games): 0.190 (b8 was 0.198 on 48).

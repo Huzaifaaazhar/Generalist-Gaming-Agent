@@ -1,0 +1,40 @@
+{
+ "agent": "steer_offline",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agent/agent.py",
+ "suite": "off_line",
+ "minutes": 2.0,
+ "seeds": 1,
+ "mean_score": 0.05377720870678617,
+ "results": [
+  {
+   "game": "off_line",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 137.4,
+   "status": "ok",
+   "score": 0.05377720870678617,
+   "raw_best": 42,
+   "steps": 599,
+   "speed": 1.0,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.03,
+   "latency_p90_s": 0.045,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 4.0,
+   "tools": {
+    "click": 50,
+    "press_key": 59,
+    "scroll": 3,
+    "sequence": 120,
+    "skip": 365,
+    "wait": 2
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 203
+   }
+  }
+ ]
+}

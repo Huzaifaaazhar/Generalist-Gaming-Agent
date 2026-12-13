@@ -17,6 +17,7 @@ import os
 import random
 import re
 import threading
+import math
 import time
 import urllib.request
 from collections import deque
@@ -103,8 +104,11 @@ def parse_controls(text: str) -> dict:
     # a score where lower wins (times, moves): a reading that rises is not progress
     lower = bool(re.search(r"\b(lower|smaller|fewer|less) is better\b|\b(fastest|best|lap|lowest|shortest) time\b|"
                            r"\bfewest\b|\bin as few\b", low))
+    # aim-and-fire: the brief says to shoot / fire and aims with the mouse
+    fire = bool(re.search(r"\b(fire|fires|firing|shoot|shoots|shooting|shot|blast)\b", low)) and \
+        bool(mouse["move"] or mouse["hold"] or mouse["click"])
     return {"keys": keys, "digits": digits, "typing": typing, "mouse": mouse, "any_key": any_key, "text": text,
-            "lower": lower}
+            "lower": lower, "fire": fire}
 
 
 # ----------------------------------------------------------------------------- frames
@@ -159,7 +163,12 @@ class Frames:
         out = []
         self._blobs_in(img, 0, 0, GH, GW, out, depth=0)
         out.sort(key=lambda b: -b[3])
-        return out[:12]
+        uniq = []   # the inner search can find a component again: keep the best-ranked copy
+        for b in out:
+            if not any(abs(b[0] - u[0]) < 0.01 and abs(b[1] - u[1]) < 0.01 and 0.7 < b[2] / max(u[2], 1e-9) < 1.4
+                       for u in uniq):
+                uniq.append(b)
+        return uniq[:12]
 
     @staticmethod
     def _dominant(img):
@@ -209,6 +218,208 @@ class Frames:
             size_pen = 1.0 if 0.002 <= area <= 0.08 else (0.3 if area < 0.25 else 0.05)
             out.append((((px.mean() + x0 * 4 + 0.5) / 4 + cx0) / GW, ((py.mean() + y0 * 4 + 0.5) / 4 + cy0) / GH,
                         area, fill * con * size_pen * (1.15 if depth else 1.0)))
+
+
+# ----------------------------------------------------------------------------- steering by colour goals
+# Colour names a brief may use, with a few shades each (CSS names games often draw with).
+COLOURS = {
+    "red": [(220, 40, 40), (255, 0, 0), (178, 34, 34), (230, 57, 70)],
+    "orange": [(255, 165, 0), (255, 140, 0), (255, 120, 40), (244, 162, 97)],
+    "yellow": [(240, 220, 50), (255, 255, 0), (255, 215, 0)],
+    "green": [(90, 190, 70), (154, 205, 50), (0, 128, 0), (50, 205, 50), (42, 157, 143)],
+    "blue": [(40, 110, 240), (30, 144, 255), (0, 0, 255), (65, 105, 225), (69, 123, 157)],
+    "cyan": [(40, 200, 220), (0, 255, 255)],
+    "purple": [(140, 70, 200), (128, 0, 128), (106, 90, 205)],
+    "pink": [(250, 120, 190), (255, 105, 180)],
+    "white": [(245, 245, 245)],
+    "black": [(20, 20, 20)],
+    "grey": [(128, 128, 128)],
+    "brown": [(140, 90, 50)],
+}
+COLOURS["gray"], COLOURS["gold"], COLOURS["lime"], COLOURS["violet"] = (
+    COLOURS["grey"], COLOURS["yellow"], COLOURS["green"], COLOURS["purple"])
+NEUTRAL = [(255, 222, 173), (240, 220, 180), (200, 200, 200), (60, 60, 60)]   # backgrounds that are none of the above
+ATTRACT = r"collect|gather|grab|\bget\b|\beat|catch|pick up|stay on|keep on|follow|touch|reach|land on|pop|\bhit\b|shoot|destroy"
+REPEL = r"avoid|dodge|evade|escape|don.?t touch|do not touch|away from|without touching|steer clear"
+
+
+def parse_goals(text: str) -> dict:
+    """Colour goals from the brief: 'collect blue squares' attracts, 'avoid orange squares' repels.
+    Each clause is classified by its verb; the colour words in it take that class."""
+    goals = {"attract": [], "repel": []}
+    for clause in re.split(r"[.;,:!?]|\band\b|\bwhile\b|\bbut\b|\bthen\b", (text or "").lower()):
+        names = [c for c in COLOURS if re.search(r"\b" + c + r"\b", clause)]
+        if not names:
+            continue
+        kind = "repel" if re.search(REPEL, clause) else "attract" if re.search(ATTRACT, clause) else None
+        if kind:
+            for c in names:
+                if c not in goals[kind]:
+                    goals[kind].append(c)
+    return goals
+
+
+class Steer:
+    """Find the player by what moves when a direction key is held, then steer it by the brief's colour goals.
+
+    Every directional hold is a probe: objects (Frames.blobs) before and after it are matched by colour and
+    size; each one that moved is filed under its signature and the key. The player is the signature whose
+    motion depends on the key (opposite keys move it opposite ways); obstacles that fall or scroll move the
+    same way whatever is pressed. Once known, each key's mean displacement is its effect, so inverted or
+    rotated controls are learned rather than assumed. Steering: push away from nearby 'repel' colour,
+    pull toward the nearest 'attract' colour, and do nothing while the player is already where it should be."""
+
+    MIN_EVENTS = 2   # probes per key before the player is trusted
+
+    def __init__(self, goals: dict):
+        self.goals = goals
+        self.stats: dict = {}       # signature -> key -> [displacements]
+        self.player = None          # signature
+        self.pos = None             # (x, y) last seen, 0..1
+        self.key_vec: dict = {}     # key -> mean displacement of the player
+        self.probe = None           # (key, blobs before)
+        self.probes = 0             # deliberate probes made so far
+        names = [n for n in COLOURS if n not in ("gray", "gold", "lime", "violet")]
+        protos = [(n, c) for n in names for c in COLOURS[n]] + [("_", c) for c in NEUTRAL]
+        self._proto_names = [n for n, _ in protos]
+        self._protos = np.array([c for _, c in protos], dtype=np.float32) if np is not None else None
+
+    def active(self) -> bool:
+        return self.player is not None and bool(self.goals["attract"] or self.goals["repel"])
+
+    # -- colour naming
+    def name_of(self, rgb) -> str:
+        d = ((self._protos - np.asarray(rgb, dtype=np.float32)) ** 2).sum(axis=1)
+        return self._proto_names[int(d.argmin())]
+
+    def masks(self, img):
+        """Per pixel, the nearest named colour; boolean masks for the goal colours (the dominant colour excluded)."""
+        small = img[::2, ::2].astype(np.float32)                       # 128 x 80
+        d = ((small[:, :, None, :] - self._protos[None, None]) ** 2).sum(axis=3)
+        idx = d.argmin(axis=2)
+        names = np.array(self._proto_names)[idx]
+        dom = np.bincount(idx.ravel()).argmax()
+        names[idx == dom] = "_"
+        out = {}
+        for kind in ("attract", "repel"):
+            m = np.zeros(idx.shape, dtype=bool)
+            for c in self.goals[kind]:
+                for alias, base in (("gray", "grey"), ("gold", "yellow"), ("lime", "green"), ("violet", "purple")):
+                    c = base if c == alias else c
+                m |= names == c
+            out[kind] = m
+        return out
+
+    def signature(self, img, b):
+        x, y, area = b[0], b[1], b[2]
+        h, w = img.shape[:2]
+        px = img[min(h - 1, int(y * h)), min(w - 1, int(x * w))]
+        return (self.name_of(px), int(round(math.log2(max(area, 1e-5) * 1e4))))
+
+    # -- learning which object is the player
+    def start_probe(self, key, img, blobs):
+        if img is not None:
+            self.probe = (key, [(b, self.signature(img, b)) for b in blobs])
+
+    def end_probe(self, img, blobs):
+        if self.probe is None or img is None:
+            return
+        key, before = self.probe
+        self.probe = None
+        after = [(b, self.signature(img, b)) for b in blobs]
+        for b0, s0 in before:
+            # the player is one object of its kind; it may change colour (damage, power-ups), so the match
+            # after the probe is the nearest object of about the same size
+            if sum(1 for _, s in before if s == s0) != 1 or b0[2] > 0.05:
+                continue
+            cands = [(math.hypot(b1[0] - b0[0], b1[1] - b0[1]), b1) for b1, _ in after
+                     if 0.6 < b1[2] / max(b0[2], 1e-9) < 1.6]
+            if not cands:
+                continue
+            dist, b1 = min(cands, key=lambda c: c[0])
+            if dist > 0.25:
+                continue
+            self.stats.setdefault(s0, {}).setdefault(key, []).append((b1[0] - b0[0], b1[1] - b0[1]))
+        self._decide()
+
+    def _decide(self):
+        best, best_v = None, 0.0
+        for sig, per in self.stats.items():
+            per = {k: v[-8:] for k, v in per.items() if len(v) >= self.MIN_EVENTS}
+            means = {k: (sum(d[0] for d in v) / len(v), sum(d[1] for d in v) / len(v)) for k, v in per.items()}
+            if len(means) < 2:
+                continue
+            # key-dependence: spread of the per-key mean motions (obstacles move alike under every key) ...
+            mx = sum(m[0] for m in means.values()) / len(means)
+            my = sum(m[1] for m in means.values()) / len(means)
+            spread = sum(math.hypot(m[0] - mx, m[1] - my) for m in means.values()) / len(means)
+            # ... against how much the same key's results disagree (a mismatched object is noise)
+            noise = sum(math.hypot(d[0] - means[k][0], d[1] - means[k][1]) for k, v in per.items() for d in v) / \
+                sum(len(v) for v in per.values())
+            v = spread / (noise + 0.01)
+            if spread > 0.02 and v > best_v:
+                best, best_v = (sig, means), v
+        if best is not None and best_v > 1.5:
+            self.player, self.key_vec = best[0], {k: (m[0] - 0, m[1] - 0) for k, m in best[1].items()}
+
+    def locate(self, img, blobs):
+        if self.player is None or img is None:
+            return None
+        size = 2 ** self.player[1] / 1e4
+        same = [b for b in blobs if self.signature(img, b) == self.player]
+        near = [b for b in blobs if 0.5 < b[2] / size < 2.0]
+        ref = self.pos
+        if ref is not None:   # follow the object we were tracking, whatever colour it shows now
+            close = [b for b in near if math.hypot(b[0] - ref[0], b[1] - ref[1]) < 0.15]
+            cands = close or same
+        else:
+            cands = same
+        if not cands:
+            return self.pos
+        ref = ref or (0.5, 0.5)
+        b = min(cands, key=lambda b: math.hypot(b[0] - ref[0], b[1] - ref[1]))
+        self.pos = (b[0], b[1])
+        return self.pos
+
+    # -- steering
+    def choose(self, img, blobs):
+        """(key, hold_ms) toward the goals, ('', 0) to stay put, or None when steering has nothing to say."""
+        p = self.locate(img, blobs)
+        if p is None or not self.key_vec:
+            return None
+        m = self.masks(img)
+        h, w = m["attract"].shape
+        vx = vy = 0.0
+        ry, rx = np.nonzero(m["repel"])
+        if len(rx):
+            dx, dy = (p[0] - (rx + 0.5) / w), (p[1] - (ry + 0.5) / h)
+            d2 = dx * dx + dy * dy
+            near = d2 < 0.2 ** 2
+            if near.any():
+                wgt = 1.0 / (d2[near] + 0.002)
+                vx += float((dx[near] * wgt).sum()) / len(rx) * 0.02
+                vy += float((dy[near] * wgt).sum()) / len(rx) * 0.02
+        ay, ax = np.nonzero(m["attract"])
+        on_goal = False
+        if len(ax):
+            dx, dy = ((ax + 0.5) / w - p[0]), ((ay + 0.5) / h - p[1])
+            d = np.hypot(dx, dy)
+            i = int(d.argmin())
+            on_goal = d[i] < 0.04
+            if not on_goal:
+                vx += float(dx[i]) / (float(d[i]) + 1e-6) * 0.5
+                vy += float(dy[i]) / (float(d[i]) + 1e-6) * 0.5
+        if math.hypot(vx, vy) < 0.15:
+            return ("", 0) if (on_goal or len(rx)) else None
+        best, best_c = None, 0.3
+        for k, (kx, ky) in self.key_vec.items():
+            n = math.hypot(kx, ky)
+            if n < 0.005:
+                continue
+            c = (kx * vx + ky * vy) / (n * math.hypot(vx, vy))
+            if c > best_c:
+                best, best_c = k, c
+        return (best, 200) if best else None
 
 
 # ----------------------------------------------------------------------------- planner client
@@ -303,6 +514,9 @@ class Agent:
         self.pace_votes: deque = deque(maxlen=5)   # the model's view: does this game need reflexes or thought?
         self.last_do = None
         self.held_keys = False
+        self.steer = None                      # Steer: player found by key probes, steered by colour goals
+        self.blobs_now = []
+        self.blobs_prev = []
 
     # -- macro actions built from the parsed controls
     def _macros(self, w, h):
@@ -340,6 +554,8 @@ class Agent:
             out.append(("drag", lambda: self._drag(w, h)))
         if m["hold"]:
             out.append(("hold mouse", lambda: self._hold_mouse(w, h)))
+        if c.get("fire"):
+            out.append(("aim fire", lambda: self._aim_fire(w, h)))
         if m["move"]:
             out.append(("move", lambda: Action("move", {"x": self.rng.randrange(w), "y": self.rng.randrange(h)})))
             out.append(("sweep", lambda: self._sweep(w, h)))
@@ -348,6 +564,30 @@ class Agent:
             out.append(("scroll up", lambda: Action("scroll", {"x": w // 2, "y": h // 2, "dy": -600})))
         out.append(("wait", lambda: Action("wait", {"duration_ms": 400, "release_inputs": True})))
         return out
+
+    def _moving_targets(self):
+        """Objects that moved since the previous decision (enemies, projectiles), most object-like first."""
+        prev = self.blobs_prev or []
+        return [b for b in self.blobs_now
+                if b[2] < 0.03 and not any(abs(b[0] - q[0]) < 0.008 and abs(b[1] - q[1]) < 0.008 for q in prev)]
+
+    def _aim_fire(self, w, h):
+        """Hold the fire button on a target for half a second, flying with a movement key half the time."""
+        targets = self._moving_targets() or [b for b in self.blobs_now if b[2] < 0.03]
+        if targets:
+            b = targets[min(len(targets) - 1, int(self.rng.random() ** 2 * len(targets)))]
+            x, y = b[0], b[1]
+        else:
+            x, y = self.rng.random(), self.rng.random()
+        moves = [k for k in self.ctrl["keys"] if k in ARROWS + WASD]
+        keys = [self.rng.choice(moves)] if moves and self.rng.random() < 0.5 else []
+        steps = []
+        for _ in range(2):
+            jx, jy = x + self.rng.uniform(-0.02, 0.02), y + self.rng.uniform(-0.02, 0.02)
+            steps.append({"keys": keys, "buttons": ["left"], "x": min(w - 1, max(0, int(jx * w))),
+                          "y": min(h - 1, max(0, int(jy * h))), "duration_ms": 250})
+        self.busy_until = self.t_game + 0.5
+        return Action("sequence", {"steps": steps})
 
     def _hold(self, keys, ms):
         self.busy_until = self.t_game + ms / 1000
@@ -583,11 +823,18 @@ class Agent:
         w, h = int(info.get("width", 1600)), int(info.get("height", 1000))
         if self.ctrl is None:
             self.ctrl = parse_controls(info.get("controls", "") + " " + info.get("description", ""))
+            if np is not None:
+                self.steer = Steer(parse_goals(info.get("description", "") + ". " + info.get("controls", "")))
             self.macros = self._macros(w, h)
             self.opener_queue = self._opener(w, h)
 
         change = self.frames.update(obs.image)
         self.changes.append(change)
+        combat = bool(self.ctrl and self.ctrl.get("fire"))
+        if combat or (self.steer is not None and self.steer.goals["attract"] + self.steer.goals["repel"]):
+            self.blobs_prev, self.blobs_now = self.blobs_now, self.frames.blobs()
+            if self.steer.probe is not None and self.t_game >= self.busy_until:
+                self.steer.end_probe(self.frames.last_rgb, self.blobs_now)
         if change < 0.3:
             self.frozen_since = self.frozen_since if self.frozen_since is not None else self.t_game
         else:
@@ -664,10 +911,42 @@ class Agent:
         # 4. explore/exploit macro actions from the brief's controls
         if driving and self.vlm_plans:
             return Action("skip", {})   # the planner is driving: leave room for its plans
+        if self.steer is not None and self.steer.active() and self.rng.random() < 0.85:
+            c = self.steer.choose(self.frames.last_rgb, self.blobs_now)
+            if c is not None:
+                self.cur_macro = None
+                if not c[0]:
+                    return Action("skip", {}, {"src": "steer", "mode": self.mode, "pl": str(self.steer.player),
+                                               "pos": self.steer.pos})
+                self.steer.start_probe(c[0], self.frames.last_rgb, self.blobs_now)
+                act = self._hold([c[0]], c[1])
+                return Action(act.tool, act.params, {"src": "steer", "k": c[0], "mode": self.mode,
+                                                     "pl": str(self.steer.player), "pos": self.steer.pos})
+        if self.ctrl.get("fire") and frozen < 1.0 and self.rng.random() < 0.7:
+            # an aim-and-fire game: keep shooting at what moves, fly meanwhile
+            self.cur_macro = "aim fire"
+            self.macro_stats.setdefault("aim fire", [0, 0.0, 0])[0] += 1
+            act = self._aim_fire(w, h)
+            return Action(act.tool, act.params, {"src": "fire", "mode": self.mode})
+        dirs = [k for k in self.ctrl["keys"] if k in ARROWS + WASD]
+        if (self.steer is not None and self.steer.player is None and dirs and self.blobs_now
+                and self.steer.goals["attract"] + self.steer.goals["repel"]
+                and self.steer.probes < 60 and frozen < 1.0 and self.rng.random() < 0.6):
+            # learn the controls: which object moves, and how, for each direction key
+            k = dirs[self.steer.probes % len(dirs)]
+            self.steer.probes += 1
+            self.steer.start_probe(k, self.frames.last_rgb, self.blobs_now)
+            self.cur_macro = None
+            act = self._hold([k], 300)
+            return Action(act.tool, act.params, {"src": "probe", "k": k, "mode": self.mode})
         if self.rng.random() < 0.25:   # keep some uniform exploration: screen change is not score
             name, fn = self.rng.choice(self.macros)
         else:
             name, fn = self._pick_macro(self.macros)
+        parts = name.split(" ")
+        if (self.steer is not None and len(parts) == 2 and parts[0] in ("tap", "hold", "long")
+                and parts[1] in ARROWS + WASD and self.blobs_now):
+            self.steer.start_probe(parts[1], self.frames.last_rgb, self.blobs_now)
         self.macro_stats.setdefault(name, [0, 0.0, 0])[0] += 1
         self.cur_macro = name
         self.recent_macros.append((self.t_game, name))

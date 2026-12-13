@@ -368,3 +368,7 @@ Kaggle run b9 (older code, steering on, fast only, 50 games): 0.190 (b8 was 0.19
 | Fast + 8B model, v15 | 0.193 | 0.040 | 0.132 |
 
 The model version wins on 10 games and loses on 8 (by more than 0.05). It is ahead on the practice games but worse on Off Line and level on Asteroid Capitalist, so it is not clearly better on real games and was not submitted. (Means here are per game over the seeds both runs share; the logs' overall means are 0.194 and 0.190.)
+
+## Competition submission 59791949: 0.044
+
+Fast layer + aim-and-fire + chooser crash fix, no model (gga-fast-agent v2): **0.044**, up from 0.040 for the previous fast-only submission and below 0.048 for the model version. The aim-and-fire gain on Asteroid Capitalist (local 0.03 → 0.105, about +0.019 averaged over 4 sample games) is about the size of this change, so the hidden games add little or nothing beyond it.

@@ -371,4 +371,4 @@ The model version wins on 10 games and loses on 8 (by more than 0.05). It is ahe
 
 ## Competition submission 59791949: 0.044
 
-Fast layer + aim-and-fire + chooser crash fix, no model (gga-fast-agent v2): **0.044**, up from 0.040 for the previous fast-only submission and below 0.048 for the model version. The aim-and-fire gain on Asteroid Capitalist (local 0.03 → 0.105, about +0.019 averaged over 4 sample games) is about the size of this change, so the hidden games add little or nothing beyond it.
+Fast layer + aim-and-fire + chooser crash fix, no model (gga-fast-agent v2): **0.044**, up from 0.040 for the previous fast-only submission and below 0.048 for the model version. The change is small (+0.004 over the last fast-only submission). Which hidden games it came from is not visible.

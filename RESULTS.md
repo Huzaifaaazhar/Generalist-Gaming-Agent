@@ -359,3 +359,12 @@ Capitalist (dollars from kills). Kaggle RTX Pro 6000, 10-minute episodes as in t
 Calm won only on 6 games, all dodge/avoid games (off_line 0.06→0.12, lane_dodger 0.33→0.65, gravity_flip 0.20→0.60, paddle_mouse, tutorial_gate, scroll_finder); busy won on 17. The six-game sample that favoured calm was not representative. Busy stays the default; calm is only tried per game when the planner can read a score.
 
 Kaggle run b9 (older code, steering on, fast only, 50 games): 0.190 (b8 was 0.198 on 48).
+
+## Run 15: model version (v15) vs fast-only (b9) on Kaggle, 50 games
+
+| Version | Mean, 50 games | off_line | asteroid_capitalist |
+| --- | --- | --- | --- |
+| Fast only, b9 (steering on) | 0.177 | 0.105 | 0.139 |
+| Fast + 8B model, v15 | 0.193 | 0.040 | 0.132 |
+
+The model version wins on 10 games and loses on 8 (by more than 0.05). It is ahead on the practice games but worse on Off Line and level on Asteroid Capitalist, so it is not clearly better on real games and was not submitted. (Means here are per game over the seeds both runs share; the logs' overall means are 0.194 and 0.190.)

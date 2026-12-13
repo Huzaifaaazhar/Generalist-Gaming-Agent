@@ -323,3 +323,28 @@ Leaderboard on that day: best 0.588, top 20 all above 0.43, median 0.318, 10th p
 which many teams solve with game-specific code (not allowed by our rule 1), so the median overstates general play.
 Even so, 0.048 is far below what the practice suite (0.21) predicted: the practice games do not predict the
 hidden games. No per-game breakdown is available.
+
+## Diagnostic submission: fast layer only (`kaggle/submission_fast`, ref 59746020)
+
+2026-12-12, fast layer with the per-step reward fix, no model: **public score 0.040** (the planner version scored
+0.048). The model helps a little on the hidden games; neither version plays them well. Kaggle's scoring server
+runs one agent instance over every game in sequence, with 10-minute episodes by default; a local test of one
+instance over four games in a row gave the same scores as fresh instances, so sequencing is not the problem.
+
+## Real-game benchmark: two sample games with our own readers (`logs/kaggle_sample_eval_*`)
+
+The organizers' readers are withheld, so we wrote readers for Off Line (its score variable) and Asteroid
+Capitalist (dollars from kills). Kaggle RTX Pro 6000, 10-minute episodes as in the competition, 2 seeds.
+
+| agent | off_line (ref 781) | asteroid_capitalist (ref $5,760) |
+|---|---|---|
+| fast layer | 0.086 / 0.113 (raw 67 / 88) | 0.026 / 0.045 ($150 / $260) |
+| fast + Qwen3-VL 8B | 0.069 / 0.068 | 0.028 / 0.026 |
+| fast + Qwen3-VL 30B-A3B | 0.097 / 0.096 | 0.026 / 0.030 |
+
+* In both real-time games the model drove under 2% of decisions; replies took about 2.3 s. Model size is not
+  the bottleneck here: real-time control is.
+* Aim-and-fire (shooter briefs: hold fire on moving objects while flying), local, 3-minute episodes, 2 seeds:
+  asteroid_capitalist 0.090 / 0.120 ($520 / $690), about 4x the old fast layer in a third of the time.
+* Colour-goal steering (find the player by key probes, steer by "collect blue" / "avoid orange"): the
+  colour-region detector merges Off Line's car with the line it drives on, so the player is not found yet.

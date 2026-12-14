@@ -1,0 +1,26 @@
+{
+ "language": "python",
+ "kernel_type": "notebook",
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [
+  "dfranzen/pennyroyal-v253"
+ ],
+ "kernel_sources": [
+  "ozertuu/gga-sglang-cache-builder"
+ ],
+ "competition_sources": [
+  "generalist-gaming-agent"
+ ],
+ "model_sources": [
+  "dfranzen/albucino-qwen3-8-flash-next-drafter/Transformers/default/1",
+  "dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/Transformers/default/1"
+ ],
+ "machine_shape": "NvidiaRtxPro6000",
+ "id": "huzaifaazhar05/gga-qwen-general",
+ "title": "GGA Qwen General",
+ "code_file": "gga-qwen-general.ipynb",
+ "is_private": true,
+ "keywords": []
+}

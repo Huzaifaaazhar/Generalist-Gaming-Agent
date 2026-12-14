@@ -16,3 +16,8 @@ Every model or dataset used, with license, URL and version. Only public, openly 
 Test-only (dev container, random weights, never shipped): `trl-internal-testing/tiny-Qwen3VLForConditionalGeneration`,
 `tiny-random/gemma-4-dense` from Hugging Face.
 | Qwen3-VL-30B-A3B-Instruct | VLM (MoE, 3B active) | `qwen-lm/qwen-3-vl/Transformers/30b-a3b-instruct/1` | Apache 2.0 | Planner candidate, sample-game eval 2026-12-12 |
+
+| Qwen3.8-Flash-Next W4A16 AutoRound (Intel), Kaggle reshard dfranzen/intel-qwen3.8-flash-next-w4a16-autoround | Qwen Community License 1.0 (custom, public weights; user approved its use on 2026-12-14) | Actor and coach in kaggle/qwen_general |
+| Qwen3.8-Flash-Next MTP drafter, dfranzen/albucino-qwen3-8-flash-next-drafter | Qwen Community License 1.0 | Speculative decoding |
+| Pennyroyal SGLang v2.5.3 wheelhouse, dataset dfranzen/pennyroyal-v253 | Open source (SGLang Apache 2.0) | Model server |
+| Code: ozertuu/gga-agent-0-429 and the notebooks it credits | Apache 2.0 (Kaggle public notebooks) | Base of kaggle/qwen_general, practice-game solvers removed |

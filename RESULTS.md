@@ -372,3 +372,14 @@ The model version wins on 10 games and loses on 8 (by more than 0.05). It is ahe
 ## Competition submission 59791949: 0.044
 
 Fast layer + aim-and-fire + chooser crash fix, no model (gga-fast-agent v2): **0.044**, up from 0.040 for the previous fast-only submission and below 0.048 for the model version. The change is small (+0.004 over the last fast-only submission). Which hidden games it came from is not visible.
+
+## Public notebooks review and new base (2026-12-14)
+
+Leaderboard on 2026-12-14: you were 2,392nd of 2,667 (0.048); leader 0.588, median 0.323; the host's starter scores 0.093 (121 teams share it).
+
+What the public notebooks show:
+- The public board averages 16 of 32 games, including the 4 practice games; the private board (final ranking) averages the other 16 and contains no practice game. So scripts for the practice games raise only the public board.
+- All top public notebooks route the 4 practice games to hand-written pixel solvers, and every other game to a general agent: a start step that clicks through title screens, a Qwen3.8-Flash-Next (125B MoE, 6B active) actor served by SGLang with an MTP drafter that answers in about 0.4 s with a one-line command program (click/hold/tap/drag/type...), and a background "coach" with thinking on that keeps notes per game. The image is cropped to the game area and overlaid with a 0-999 grid.
+- An independent re-run of the 0.429 notebook read 0.361; one board read moves by 0.04-0.06.
+
+New submission: kaggle/qwen_general, ozertuu's "GGA Agent 0.429+" with the four practice-game solvers and the router removed and title/genre dropped from the prompt. Test run: model ready at 510 s, 130 inputs in a 1-minute Off Line check. Submitted as ref 59883389.

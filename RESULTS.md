@@ -383,3 +383,9 @@ What the public notebooks show:
 - An independent re-run of the 0.429 notebook read 0.361; one board read moves by 0.04-0.06.
 
 New submission: kaggle/qwen_general, ozertuu's "GGA Agent 0.429+" with the four practice-game solvers and the router removed and title/genre dropped from the prompt. Test run: model ready at 510 s, 130 inputs in a 1-minute Off Line check. Submitted as ref 59883389.
+
+## Submission 59883389: 0.137
+
+Qwen3.8-Flash-Next general agent without practice-game solvers: **0.137** (best before: 0.048). Rank 1,800 of 2,708 on the public board on 2026-12-15.
+
+The same code with the four practice-game solvers read 0.36-0.43. Those solvers score near 1.0 on 4 of the 16 public-board games, worth up to about 0.25 of the public score, which accounts for most of the gap. The private board, which decides the ranking, has no practice games, so there the general agent is what counts for both.

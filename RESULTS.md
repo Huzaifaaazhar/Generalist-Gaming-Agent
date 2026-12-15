@@ -389,3 +389,7 @@ New submission: kaggle/qwen_general, ozertuu's "GGA Agent 0.429+" with the four 
 Qwen3.8-Flash-Next general agent without practice-game solvers: **0.137** (best before: 0.048). Rank 1,800 of 2,708 on the public board on 2026-12-15.
 
 The same code with the four practice-game solvers read 0.36-0.43. Those solvers score near 1.0 on 4 of the 16 public-board games, worth up to about 0.25 of the public score, which accounts for most of the gap. The private board, which decides the ranking, has no practice games, so there the general agent is what counts for both.
+
+## Variant B (submission 59906626)
+
+Built by `kaggle/qwen_general_b/build.py` from goodpjw2008's "Digit-Key Fix + LB Noise Study" notebook (controller-repair agent), with the practice-game solvers and title/genre use removed. Commit test run on the RTX Pro 6000: model ready at 627 s (under the 15-minute limit), 1.5 minutes of asteroid_capitalist through the router with 327 decisions, 4 coach replies, no step failures or tracebacks. Submitted 2026-12-15 06:55 UTC; score pending. The repeat read of v1 (59903776) is also pending.

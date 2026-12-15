@@ -393,3 +393,5 @@ The same code with the four practice-game solvers read 0.36-0.43. Those solvers 
 ## Variant B (submission 59906626)
 
 Built by `kaggle/qwen_general_b/build.py` from goodpjw2008's "Digit-Key Fix + LB Noise Study" notebook (controller-repair agent), with the practice-game solvers and title/genre use removed. Commit test run on the RTX Pro 6000: model ready at 627 s (under the 15-minute limit), 1.5 minutes of asteroid_capitalist through the router with 327 decisions, 4 coach replies, no step failures or tracebacks. Submitted 2026-12-15 06:55 UTC; score pending. The repeat read of v1 (59903776) is also pending.
+
+Scores (2026-12-15 13:58 UTC): v1 repeat read (59903776) **0.163**; variant B (59906626) **0.155**. v1 now has two reads, 0.137 and 0.163 (mean 0.150); B's single read is inside that spread, so the two can't be told apart yet. Best score 0.163, rank 1,730 of 2,754 (leader 0.588, median 0.324). A second read of B was submitted to separate them.

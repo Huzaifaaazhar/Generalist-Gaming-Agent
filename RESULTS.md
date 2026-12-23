@@ -409,3 +409,15 @@ Built by `kaggle/variants/build.py`, one per public notebook (all Apache 2.0, al
 | code-repair | lightningv08/0-401-qwen3-8-flash-next-fixes-its-code-mid-game | learned movement rules, coach repairs its controller mid-game |
 | cycle-memory | kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next | visual cycle memory, two-target velocity tracking |
 | privtop | piloli/gga-privtop1-actor-coach-credited | no added actor wait, append-only learned notes, brief-driven mode hints |
+
+Commit test runs (RTX Pro 6000, 2026-12-23): all five loaded the model in 306–552 s (limit 900 s), then played 1 minute of off_line through the general agent (route `Agent`, i.e. start step + model; about 140 actions each) with no tracebacks or step failures.
+
+| Variant | Model ready | Submission |
+| --- | --- | --- |
+| turn-timing | 552 s | 60347312, pending |
+| looks | 341 s | not yet (daily limit) |
+| code-repair | 460 s | not yet |
+| cycle-memory | 311 s | not yet |
+| privtop | 306 s | not yet |
+
+Kaggle reported "0 submissions remaining today" after the first, and refused the other four (HTTP 400). On 2026-12-15 it allowed 5 a day, so the limit appears to have been lowered. The others go in one per day from the next reset (00:00 UTC).

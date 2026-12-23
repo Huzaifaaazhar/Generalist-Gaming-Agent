@@ -23,3 +23,4 @@ Test-only (dev container, random weights, never shipped): `trl-internal-testing/
 | Code: ozertuu/gga-agent-0-429 and the notebooks it credits | Apache 2.0 (Kaggle public notebooks) | Base of kaggle/qwen_general, practice-game solvers removed |
 | Portable CPython 3.12, dataset carsonrodrigues/py312-portable | CPython (PSF licence) | Interpreter for the SGLang server in kaggle/qwen_general_b |
 | Code: goodpjw2008/gga-digit-key-fix-lb-noise-study-lb-0-388 and the notebooks it credits | Apache 2.0 | Base of kaggle/qwen_general_b, practice-game solvers removed |
+| goodpjw2008, lightningv08, kalidenaiarys, dennis6886, piloli public GGA notebooks | code | Apache 2.0 | general agents for the five variants (kaggle/variants) |

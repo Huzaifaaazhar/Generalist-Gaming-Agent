@@ -397,3 +397,15 @@ Built by `kaggle/qwen_general_b/build.py` from goodpjw2008's "Digit-Key Fix + LB
 Scores (2026-12-15 13:58 UTC): v1 repeat read (59903776) **0.163**; variant B (59906626) **0.155**. v1 now has two reads, 0.137 and 0.163 (mean 0.150); B's single read is inside that spread, so the two can't be told apart yet. Best score 0.163, rank 1,730 of 2,754 (leader 0.588, median 0.324). A second read of B was submitted to separate them.
 
 Second read of variant B (59922129): **0.168**. B reads 0.155 and 0.168 (mean 0.162) against v1's 0.137 and 0.163 (mean 0.150). B is slightly ahead, within the noise, and becomes the base for further work.
+
+## Five variants from the top public notebooks (2026-12-23)
+
+Built by `kaggle/variants/build.py`, one per public notebook (all Apache 2.0, all on the same Qwen3.8-Flash-Next stack). The same three changes go into each: every game is routed to the general agent and the four practice-game solvers are left out; the prompt has no title or genre; the commit run plays 1 minute of one game as a check. So the five differ only in the source's general agent:
+
+| Variant | Source | Its general-agent change |
+| --- | --- | --- |
+| turn-timing | dennis6886/gga-agent-qwen-actor-and-background-coach | ozertuu V21 actor + coach, turn reply wait 0.82 s + 2.55 s |
+| looks | goodpjw2008/gga-many-versions-no-clear-gain-lb-0-414 | coach-labelled object boxes tracked live, reflection notes |
+| code-repair | lightningv08/0-401-qwen3-8-flash-next-fixes-its-code-mid-game | learned movement rules, coach repairs its controller mid-game |
+| cycle-memory | kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next | visual cycle memory, two-target velocity tracking |
+| privtop | piloli/gga-privtop1-actor-coach-credited | no added actor wait, append-only learned notes, brief-driven mode hints |

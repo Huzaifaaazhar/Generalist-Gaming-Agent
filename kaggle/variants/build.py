@@ -1,0 +1,111 @@
+"""Build one of five general-agent variants from a public Apache-2.0 GGA notebook.
+
+Every source notebook shares the same layout (nihilisticneuralnet's QwenFN stack, ozertuu's V21 agent
+and later forks): a solvers/dispatch.py that sends the four sample games to scripted solvers by game_id or
+by the start of their description, and a Qwen3.8-Flash-Next agent for every other game. For each source
+we make the same changes, so the five submissions differ only in the source's general agent:
+
+1. game_of() always returns None, so every game, sample or hidden, goes to the general agent.
+   The four scripted solver files are left out.
+2. The prompt does not include the game's title or genre.
+3. The commit run starts the model and plays one minute of one game through the same Agent
+   class as a check (skipped in the competition run).
+
+Usage: python3 build.py VARIANT   (variants in VARIANTS below; source notebooks pulled with
+`kaggle kernels pull <ref> -p SRC_DIR/<slug> -m`)."""
+import json, re, sys
+from pathlib import Path
+
+SRC_DIR = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/tmp/claude-0/s/347717467664/scratchpad/pub3")
+VARIANTS = {
+    "turn-timing": ("dennis6886/gga-agent-qwen-actor-and-background-coach",
+                    "ozertuu V21 actor and background coach, turn reply wait 0.82 s plus 2.55 s allowance"),
+    "looks": ("goodpjw2008/gga-many-versions-no-clear-gain-lb-0-414",
+              "coach-labelled object boxes tracked on the live screen, reflection notes, lab worker"),
+    "code-repair": ("lightningv08/0-401-qwen3-8-flash-next-fixes-its-code-mid-game",
+                    "learned movement rules and a coach that repairs its own controller code mid-game"),
+    "cycle-memory": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                     "visual cycle memory and two-target velocity tracking for aiming"),
+    "privtop": ("piloli/gga-privtop1-actor-coach-credited",
+                "actor with no added wait (ACT_SECONDS=0), append-only learned notes, brief-driven mode hints"),
+}
+SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
+
+SMOKE = '''
+# Commit run only: one minute of one game through the same Agent class, to check the general path.
+if not RERUN:
+    from collections import Counter
+    from gga.game import Game
+    _game = Game('off_line'); _game.initialize({'minutes': 1.0})
+    _tools, _agent, _kinds = _game.tools(), Agent(), Counter()
+    while not _game.is_terminal():
+        _obs = _game.get_observation()
+        _act = _agent.step(_obs, _tools)
+        _kinds[_act.tool] += 1
+        _game.handle_tool(_act.tool, _act.params)
+    _game.stop()
+    print('smoke route', type(_agent.solver).__name__, 'actions', dict(_kinds), flush=True)
+'''
+
+
+def main(variant):
+    ref, what = VARIANTS[variant]
+    slug = ref.split("/")[1]
+    src = json.load(open(next((SRC_DIR / slug).glob("*.ipynb"))))
+    meta = json.load(open(SRC_DIR / slug / "kernel-metadata.json"))
+    cells = src["cells"]
+    out = [{"cell_type": "markdown", "metadata": {}, "source": f"""# GGA general agent, variant "{variant}"
+
+One general agent plays every game, including the four public practice games; nothing reads a game's id,
+title or genre. **Source:** [{ref}](https://www.kaggle.com/code/{ref}) (Apache 2.0), which credits its own
+sources in the cells below. Its general agent: {what}.
+
+**Our changes:** (1) the router sends every game to the general agent and the four scripted practice-game
+solvers are left out; (2) the prompt leaves out the title and genre; (3) the commit run plays one minute of
+one game as a check.
+
+**Model:** Qwen3.8-Flash-Next W4A16 (Qwen Community License 1.0) with its MTP drafter, served by SGLang
+(Pennyroyal v2.5.3)."""}]
+    done = {"router": 0, "title": 0, "commit": 0, "smoke": 0, "dropped": 0}
+    for c in cells:
+        if c["cell_type"] != "code":
+            continue
+        s = "".join(c["source"])
+        first = s.split("\n", 1)[0]
+        if SOLVER_FILE.match(first):
+            done["dropped"] += 1
+            continue
+        if first.startswith("%%writefile /kaggle/working/solvers/dispatch.py"):
+            old = '    game_id = obs.info.get("game_id")'
+            assert s.count(old) == 1, variant
+            s = s.replace(old, "    return None  # every game goes to the general agent (no game-specific solvers)\n" + old)
+            done["router"] += 1
+        if "for key in ('title', 'genre'):" in s:
+            s = s.replace("for key in ('title', 'genre'):", "for key in ():   # title and genre are not used")
+            done["title"] += 1
+        s, n = re.subn(r"^FULL_COMMIT\s*=\s*False", "FULL_COMMIT = True", s, flags=re.M)
+        done["commit"] += n or len(re.findall(r"^FULL_COMMIT\s*=\s*True", s, flags=re.M))
+        marker = "Path('/kaggle/working/agent.py').write_text"
+        if marker in s and "GGAInferenceServer().run()" in s:
+            s = s.replace(marker, SMOKE.strip() + "\n" + marker, 1)
+            done["smoke"] += 1
+        out.append(dict(c, source=s, outputs=[], execution_count=None))
+    assert done["router"] == 1 and done["title"] >= 1 and done["commit"] >= 1 and done["smoke"] == 1 \
+        and done["dropped"] == 4, (variant, done)
+    body = json.dumps(dict(src, cells=out), indent=1)
+    assert not re.search(r'"(asteroid_capitalist|blarglike|cavebots)"\s*:', body), variant
+    d = Path(__file__).parent / variant
+    d.mkdir(exist_ok=True)
+    name = f"gga-var-{variant}"
+    (d / f"{name}.ipynb").write_text(body)
+    keep = ("dataset_sources", "kernel_sources", "model_sources", "competition_sources", "machine_shape")
+    (d / "kernel-metadata.json").write_text(json.dumps(dict(
+        id=f"huzaifaazhar05/{name}", title=name, code_file=f"{name}.ipynb", language="python",
+        kernel_type="notebook", is_private=True, enable_gpu=True, enable_tpu=False, enable_internet=False,
+        **{k: meta.get(k, []) for k in keep}), indent=1))
+    print(variant, done, len(out), "cells")
+
+
+if __name__ == "__main__":
+    for v in (VARIANTS if sys.argv[1] == "all" else [sys.argv[1]]):
+        main(v)

@@ -1,0 +1,23 @@
+{
+ "id": "huzaifaazhar05/gga-var-turn-timing",
+ "title": "gga-var-turn-timing",
+ "code_file": "gga-var-turn-timing.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [
+  "dfranzen/pennyroyal-v253"
+ ],
+ "kernel_sources": [],
+ "model_sources": [
+  "dfranzen/albucino-qwen3-8-flash-next-drafter/Transformers/default/1",
+  "dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/Transformers/default/1"
+ ],
+ "competition_sources": [
+  "generalist-gaming-agent"
+ ],
+ "machine_shape": "NvidiaRtxPro6000"
+}

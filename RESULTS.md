@@ -423,3 +423,5 @@ Commit test runs (RTX Pro 6000, 2026-12-23): all five loaded the model in 306–
 Kaggle reported "0 submissions remaining today" after the first, and refused the other four (HTTP 400). On 2026-12-15 it allowed 5 a day, so the limit appears to have been lowered. The others go in one per day from the next reset (00:00 UTC).
 
 2026-12-24: variant **looks** submitted at 00:07 UTC (60360787). From 00:10 UTC every Kaggle API call from this account, including listing submissions, returned 429 "rate limited"; still so at 01:58 and 05:59 UTC. Nothing in this container was calling the API in between. code-repair, cycle-memory and privtop are not yet submitted.
+
+2026-12-25: listing submissions and the leaderboard still returns 429, but submitting works: variant **code-repair** submitted at 00:08 UTC (60415750). A second submission 5 minutes later was refused (400), consistent with a limit of 1 a day. cycle-memory and privtop remain.

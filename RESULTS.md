@@ -425,3 +425,5 @@ Kaggle reported "0 submissions remaining today" after the first, and refused the
 2026-12-24: variant **looks** submitted at 00:07 UTC (60360787). From 00:10 UTC every Kaggle API call from this account, including listing submissions, returned 429 "rate limited"; still so at 01:58 and 05:59 UTC. Nothing in this container was calling the API in between. code-repair, cycle-memory and privtop are not yet submitted.
 
 2026-12-25: listing submissions and the leaderboard still returns 429, but submitting works: variant **code-repair** submitted at 00:08 UTC (60415750). A second submission 5 minutes later was refused (400), consistent with a limit of 1 a day. cycle-memory and privtop remain.
+
+2026-12-26: scores in. turn-timing **0.168**, looks **0.155**, code-repair **0.168**; cycle-memory submitted (60467453, pending), privtop tomorrow. Every solver-free read so far, five agents in all, lands on one of two values (0.155 or 0.168) apart from v1's 0.137 and 0.163, so the public games don't separate these general agents. Best remains 0.168, rank 2,355 of 3,635 (leader 0.588, median 0.332).

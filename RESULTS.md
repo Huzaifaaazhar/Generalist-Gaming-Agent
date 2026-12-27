@@ -427,3 +427,5 @@ Kaggle reported "0 submissions remaining today" after the first, and refused the
 2026-12-25: listing submissions and the leaderboard still returns 429, but submitting works: variant **code-repair** submitted at 00:08 UTC (60415750). A second submission 5 minutes later was refused (400), consistent with a limit of 1 a day. cycle-memory and privtop remain.
 
 2026-12-26: scores in. turn-timing **0.168**, looks **0.155**, code-repair **0.168**; cycle-memory submitted (60467453, pending), privtop tomorrow. Every solver-free read so far, five agents in all, lands on one of two values (0.155 or 0.168) apart from v1's 0.137 and 0.163, so the public games don't separate these general agents. Best remains 0.168, rank 2,355 of 3,635 (leader 0.588, median 0.332).
+
+2026-12-27: cycle-memory scored **0.200**, the best solver-free read so far (others 0.155–0.168). privtop submitted (60524431, pending). One read is noisy, so cycle-memory needs a second read before it is taken as better.

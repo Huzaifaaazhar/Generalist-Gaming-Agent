@@ -28,6 +28,35 @@ VARIANTS = {
                      "visual cycle memory and two-target velocity tracking for aiming"),
     "privtop": ("piloli/gga-privtop1-actor-coach-credited",
                 "actor with no added wait (ACT_SECONDS=0), append-only learned notes, brief-driven mode hints"),
+    "cm-plus": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                "visual cycle memory and two-target velocity tracking, plus three general patches from "
+                "piloli's notebook: no added actor wait, no replay of a program that just did nothing, and "
+                "learned notes that accumulate instead of being overwritten"),
+}
+
+# Extra patches per variant: (old, new) replaced exactly once in the joined code.
+PATCHES = {
+    "cm-plus": [
+        ("timing = dict(ACT_SECONDS=0.25,", "timing = dict(ACT_SECONDS=0.0,"),
+        ("""            good = self._last_good()
+            if good:""", """            good = self._last_good()
+            if good and (refused or fmt_program(good) in self.noop.get(skey, ())):
+                good = None
+            if good:"""),
+        ("""                fields.setdefault(m.group(1).upper(), m.group(2).strip())
+        notes = [""", """                fields.setdefault(m.group(1).upper(), m.group(2).strip())
+        # Learned notes accumulate: new LEARNED clauses are appended to the previous ones (piloli).
+        prev_learned = (self.journal[-1][1].get('LEARNED', '') or '') if self.journal else ''
+        new_learned = (fields.get('LEARNED') or '').strip()
+        if new_learned:
+            merged = prev_learned.strip()
+            for clause in re.split(r'[.;]\\s*', new_learned):
+                clause = clause.strip()
+                if clause and clause.lower() not in merged.lower():
+                    merged = (merged.rstrip('. ') + '. ' + clause).strip('. ') if merged else clause
+            fields['LEARNED'] = merged[:JOURNAL_FIELD_MAX]
+        notes = ["""),
+    ],
 }
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
@@ -89,9 +118,14 @@ one game as a check.
         if marker in s and "GGAInferenceServer().run()" in s:
             s = s.replace(marker, SMOKE.strip() + "\n" + marker, 1)
             done["smoke"] += 1
+        for old, new in PATCHES.get(variant, []):
+            if old in s:
+                assert s.count(old) == 1, (variant, old[:40])
+                s = s.replace(old, new)
+                done["patches"] = done.get("patches", 0) + 1
         out.append(dict(c, source=s, outputs=[], execution_count=None))
     assert done["router"] == 1 and done["title"] >= 1 and done["commit"] >= 1 and done["smoke"] == 1 \
-        and done["dropped"] == 4, (variant, done)
+        and done["dropped"] == 4 and done.get("patches", 0) == len(PATCHES.get(variant, [])), (variant, done)
     body = json.dumps(dict(src, cells=out), indent=1)
     assert not re.search(r'"(asteroid_capitalist|blarglike|cavebots)"\s*:', body), variant
     d = Path(__file__).parent / variant

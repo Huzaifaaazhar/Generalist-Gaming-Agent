@@ -443,3 +443,7 @@ Kaggle reported "0 submissions remaining today" after the first, and refused the
 Best 0.200, rank 2,329 of 3,800 (leader 0.588, median 0.333). A second read of cycle-memory was submitted (60584005) to check its lead.
 
 Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0.183 (mean 0.192), against privtop 0.181 and turn-timing/code-repair 0.168 (one read each) and variant B's 0.155/0.168. cycle-memory is the best solver-free agent so far by a small margin and becomes the base for further work. Best score stays 0.200.
+
+## Building on cycle-memory: cm-plus (2026-12-28)
+
+`kaggle/variants/build.py cm-plus`: cycle-memory plus three general patches from piloli's notebook (the second-best variant): the actor adds no wait after a reply (ACT_SECONDS 0.25 → 0), a fallback program is not replayed when it has just done nothing on this screen, and the coach's LEARNED notes accumulate across replies instead of being replaced. piloli's A-B-A-B loop detector was left out because cycle-memory rewrote that function. The Kaggle test run finished (COMPLETE); its log could not be downloaded yet because the API was rate-limiting.

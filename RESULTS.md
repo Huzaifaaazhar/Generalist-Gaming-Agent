@@ -447,3 +447,5 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 ## Building on cycle-memory: cm-plus (2026-12-28)
 
 `kaggle/variants/build.py cm-plus`: cycle-memory plus three general patches from piloli's notebook (the second-best variant): the actor adds no wait after a reply (ACT_SECONDS 0.25 → 0), a fallback program is not replayed when it has just done nothing on this screen, and the coach's LEARNED notes accumulate across replies instead of being replaced. piloli's A-B-A-B loop detector was left out because cycle-memory rewrote that function. The Kaggle test run finished (COMPLETE); its log could not be downloaded yet because the API was rate-limiting.
+
+2026-12-29: cm-plus submitted (60635933). Its test run finished with status COMPLETE (an error in the smoke game or the server would have stopped it), but the log download was still rate-limited, so model-ready time and per-step errors are not yet checked.

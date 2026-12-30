@@ -35,6 +35,10 @@ VARIANTS = {
     "cm-plus2": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
                  "kaliden's latest cycle memory (per-game tactic memory, corrected movement tracking, play from the "
                  "control instructions while the model loads) plus the three cm-plus patches", "pub4"),
+    "cm-plus3": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                 "cm-plus2 plus the score-stagnation warning from dosjannazirbayev's v34 agent (via alexchilton's "
+                 "0.410 notebook): in a live game, a score flat for 3 coach replies and 45 s makes the coach "
+                 "diagnose why and change strategy", "pub4"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -60,6 +64,9 @@ PATCHES = {
     ],
 }
 PATCHES["cm-plus2"] = PATCHES["cm-plus"]
+sys.path.insert(0, str(Path(__file__).parent / "patches"))
+import score_stagnation  # noqa: E402
+PATCHES["cm-plus3"] = PATCHES["cm-plus"] + score_stagnation.PATCHES
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''

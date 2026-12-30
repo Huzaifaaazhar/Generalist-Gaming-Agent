@@ -455,3 +455,7 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 ## cm-plus2 (2026-12-30)
 
 `kaggle/variants/build.py cm-plus2`: kaliden's latest cycle-memory notebook (pulled 2026-12-30; adds a per-game memory of which tactics worked, corrected movement tracking, and play from the control instructions while the model loads) with the same three cm-plus patches. Considered and left for later: the score-stagnation warning and adaptive coach thinking from alexchilton's 0.410 notebook, which depend on state that notebook adds in several places.
+
+## cm-plus3: score-stagnation warning (2026-12-30)
+
+`kaggle/variants/build.py cm-plus3` = cm-plus2 plus the score-stagnation warning from dosjannazirbayev's v34 agent, as read in alexchilton's 0.410 notebook (`kaggle/variants/patches/score_stagnation.py`). Per game it parses the coach's SCORE line to a number, keeps the best, and counts replies where it did not rise. In a live game (not turn mode, not on a menu), after 3 flat replies and 45 s the next coach prompt warns that the score is stuck and asks for a diagnosis and a change of strategy. The v34 notebook also gives such calls a larger thinking budget; cycle-memory has no adaptive budget, so that part is left out. Parser checked on sample SCORE lines ("1,250 pts" → 1250, "$3.4K" → 3400, "Hole 3 of 9, strokes 12" → none).

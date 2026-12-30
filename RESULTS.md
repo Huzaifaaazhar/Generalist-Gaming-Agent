@@ -467,3 +467,5 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 ## cm-plus5: failure notes (2026-12-30)
 
 `kaggle/variants/build.py cm-plus5` = cm-plus4 plus REFLECT failure notes from the same v34 agent (`kaggle/variants/patches/reflection.py`). Cycle-memory only asked the coach to fold causes of lost lives into LEARNED; now, right after a run ends (a full-screen change, or a SCREEN line that reads like a game over, lost life or failed level), the coach is asked for a REFLECT line: what ended the run and the one change for the retry. Each game keeps its last 3 distinct lessons; the coach sees them on its first call, after a conversation trim and when a new one is added, and they appear in its journal; the fast actor sees them on every call. Earlier variants rebuild unchanged.
+
+cm-plus2 test run (2026-12-30): model ready at 505 s, smoke game played through the general agent (165 actions), no tracebacks or step failures. Passed.

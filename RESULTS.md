@@ -459,3 +459,7 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 ## cm-plus3: score-stagnation warning (2026-12-30)
 
 `kaggle/variants/build.py cm-plus3` = cm-plus2 plus the score-stagnation warning from dosjannazirbayev's v34 agent, as read in alexchilton's 0.410 notebook (`kaggle/variants/patches/score_stagnation.py`). Per game it parses the coach's SCORE line to a number, keeps the best, and counts replies where it did not rise. In a live game (not turn mode, not on a menu), after 3 flat replies and 45 s the next coach prompt warns that the score is stuck and asks for a diagnosis and a change of strategy. The v34 notebook also gives such calls a larger thinking budget; cycle-memory has no adaptive budget, so that part is left out. Parser checked on sample SCORE lines ("1,250 pts" → 1250, "$3.4K" → 3400, "Hole 3 of 9, strokes 12" → none).
+
+## cm-plus4: adaptive coach thinking (2026-12-30)
+
+`kaggle/variants/build.py cm-plus4` = cm-plus3 plus adaptive coach thinking from the same v34 agent (`kaggle/variants/patches/adaptive_think.py`). Routine coach calls think for 1,300 tokens instead of 2,000 and are asked to keep their reasoning short: a follow-up move in turn mode (when no run just ended), or a running controller when nothing calls for a rethink. The full 2,000 stays for the first call of a game, a just-ended run or full-screen change, a stagnant score, a frozen screen (3+ steps), looping inputs, a controller problem, or a refused input. The count of fast calls is added to the coach statistics in the log.

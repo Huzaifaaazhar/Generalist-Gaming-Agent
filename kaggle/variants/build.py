@@ -39,6 +39,10 @@ VARIANTS = {
                  "cm-plus2 plus the score-stagnation warning from dosjannazirbayev's v34 agent (via alexchilton's "
                  "0.410 notebook): in a live game, a score flat for 3 coach replies and 45 s makes the coach "
                  "diagnose why and change strategy", "pub4"),
+    "cm-plus4": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                 "cm-plus3 plus adaptive coach thinking from the same v34 agent: routine coach calls (a follow-up "
+                 "turn-based move, or a running controller with nothing new) think for 1,300 tokens instead of "
+                 "2,000", "pub4"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -67,6 +71,8 @@ PATCHES["cm-plus2"] = PATCHES["cm-plus"]
 sys.path.insert(0, str(Path(__file__).parent / "patches"))
 import score_stagnation  # noqa: E402
 PATCHES["cm-plus3"] = PATCHES["cm-plus"] + score_stagnation.PATCHES
+import adaptive_think  # noqa: E402
+PATCHES["cm-plus4"] = PATCHES["cm-plus3"] + adaptive_think.PATCHES
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''

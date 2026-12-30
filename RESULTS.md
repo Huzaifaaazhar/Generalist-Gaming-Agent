@@ -463,3 +463,7 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 ## cm-plus4: adaptive coach thinking (2026-12-30)
 
 `kaggle/variants/build.py cm-plus4` = cm-plus3 plus adaptive coach thinking from the same v34 agent (`kaggle/variants/patches/adaptive_think.py`). Routine coach calls think for 1,300 tokens instead of 2,000 and are asked to keep their reasoning short: a follow-up move in turn mode (when no run just ended), or a running controller when nothing calls for a rethink. The full 2,000 stays for the first call of a game, a just-ended run or full-screen change, a stagnant score, a frozen screen (3+ steps), looping inputs, a controller problem, or a refused input. The count of fast calls is added to the coach statistics in the log.
+
+## cm-plus5: failure notes (2026-12-30)
+
+`kaggle/variants/build.py cm-plus5` = cm-plus4 plus REFLECT failure notes from the same v34 agent (`kaggle/variants/patches/reflection.py`). Cycle-memory only asked the coach to fold causes of lost lives into LEARNED; now, right after a run ends (a full-screen change, or a SCREEN line that reads like a game over, lost life or failed level), the coach is asked for a REFLECT line: what ended the run and the one change for the retry. Each game keeps its last 3 distinct lessons; the coach sees them on its first call, after a conversation trim and when a new one is added, and they appear in its journal; the fast actor sees them on every call. Earlier variants rebuild unchanged.

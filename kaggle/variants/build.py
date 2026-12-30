@@ -43,6 +43,10 @@ VARIANTS = {
                  "cm-plus3 plus adaptive coach thinking from the same v34 agent: routine coach calls (a follow-up "
                  "turn-based move, or a running controller with nothing new) think for 1,300 tokens instead of "
                  "2,000", "pub4"),
+    "cm-plus5": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                 "cm-plus4 plus failure notes from the same v34 agent: after a run ends the coach writes REFLECT "
+                 "(cause and one change for the retry); the last 3 per game go back to the coach and the actor",
+                 "pub4"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -73,6 +77,8 @@ import score_stagnation  # noqa: E402
 PATCHES["cm-plus3"] = PATCHES["cm-plus"] + score_stagnation.PATCHES
 import adaptive_think  # noqa: E402
 PATCHES["cm-plus4"] = PATCHES["cm-plus3"] + adaptive_think.PATCHES
+import reflection  # noqa: E402
+PATCHES["cm-plus5"] = PATCHES["cm-plus4"] + reflection.PATCHES
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''

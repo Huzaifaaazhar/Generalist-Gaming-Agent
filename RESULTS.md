@@ -451,3 +451,7 @@ Second read of cycle-memory (60584005): **0.183**. Its two reads are 0.200 and 0
 2026-12-29: cm-plus submitted (60635933). Its test run finished with status COMPLETE (an error in the smoke game or the server would have stopped it), but the log download was still rate-limited, so model-ready time and per-step errors are not yet checked.
 
 2026-12-30: cm-plus scored **0.202**, the best so far (cycle-memory 0.200 and 0.183). Its test-run log: model ready at 365 s, smoke game played through the general agent (149 actions), no tracebacks or step failures. Rank 2,428 of 3,986 (leader 0.588, median 0.333). A second read of cm-plus was submitted (60689108).
+
+## cm-plus2 (2026-12-30)
+
+`kaggle/variants/build.py cm-plus2`: kaliden's latest cycle-memory notebook (pulled 2026-12-30; adds a per-game memory of which tactics worked, corrected movement tracking, and play from the control instructions while the model loads) with the same three cm-plus patches. Considered and left for later: the score-stagnation warning and adaptive coach thinking from alexchilton's 0.410 notebook, which depend on state that notebook adds in several places.

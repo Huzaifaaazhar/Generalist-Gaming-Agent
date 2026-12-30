@@ -32,6 +32,9 @@ VARIANTS = {
                 "visual cycle memory and two-target velocity tracking, plus three general patches from "
                 "piloli's notebook: no added actor wait, no replay of a program that just did nothing, and "
                 "learned notes that accumulate instead of being overwritten"),
+    "cm-plus2": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                 "kaliden's latest cycle memory (per-game tactic memory, corrected movement tracking, play from the "
+                 "control instructions while the model loads) plus the three cm-plus patches", "pub4"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -43,9 +46,7 @@ PATCHES = {
             if good and (refused or fmt_program(good) in self.noop.get(skey, ())):
                 good = None
             if good:"""),
-        ("""                fields.setdefault(m.group(1).upper(), m.group(2).strip())
-        notes = [""", """                fields.setdefault(m.group(1).upper(), m.group(2).strip())
-        # Learned notes accumulate: new LEARNED clauses are appended to the previous ones (piloli).
+        ("""        notes = [f'{k}: {fields[k][:JOURNAL_NOTE_MAX]}'""", """        # Learned notes accumulate: new LEARNED clauses are appended to the previous ones (piloli).
         prev_learned = (self.journal[-1][1].get('LEARNED', '') or '') if self.journal else ''
         new_learned = (fields.get('LEARNED') or '').strip()
         if new_learned:
@@ -55,9 +56,10 @@ PATCHES = {
                 if clause and clause.lower() not in merged.lower():
                     merged = (merged.rstrip('. ') + '. ' + clause).strip('. ') if merged else clause
             fields['LEARNED'] = merged[:JOURNAL_FIELD_MAX]
-        notes = ["""),
+        notes = [f'{k}: {fields[k][:JOURNAL_NOTE_MAX]}'"""),
     ],
 }
+PATCHES["cm-plus2"] = PATCHES["cm-plus"]
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''
@@ -78,10 +80,11 @@ if not RERUN:
 
 
 def main(variant):
-    ref, what = VARIANTS[variant]
+    ref, what, *sub = VARIANTS[variant]
     slug = ref.split("/")[1]
-    src = json.load(open(next((SRC_DIR / slug).glob("*.ipynb"))))
-    meta = json.load(open(SRC_DIR / slug / "kernel-metadata.json"))
+    base = SRC_DIR.parent / sub[0] if sub else SRC_DIR   # a later pull of the source, e.g. scratchpad/pub4
+    src = json.load(open(next((base / slug).glob("*.ipynb"))))
+    meta = json.load(open(base / slug / "kernel-metadata.json"))
     cells = src["cells"]
     out = [{"cell_type": "markdown", "metadata": {}, "source": f"""# GGA general agent, variant "{variant}"
 

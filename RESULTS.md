@@ -477,3 +477,5 @@ cm-plus4 test run (2026-12-30): **inconclusive.** The notebook finished with no 
 cm-plus5 test run (2026-12-30): **passed.** Model ready at 734 s (slower than the 365–602 s of earlier runs; the serving deadline is 810 s), smoke game played through the general agent (188 actions), 4 coach calls of which 3 took the adaptive fast path (the first call of a game always gets the full budget), no tracebacks or step failures. The REFLECT and stagnation paths need a run to end or a score to sit flat for 45 s, which a 1-minute smoke game does not reliably produce; they ran without errors here but were not seen to fire.
 
 Second read of cm-plus (60689108): **0.169**. cm-plus reads 0.202 and 0.169 (mean 0.186) against cycle-memory's 0.200 and 0.183 (mean 0.192). The two are level within noise; the three cm-plus patches show no measurable gain on the public board. Best single read stays 0.202.
+
+2026-12-31: cm-plus5 submitted (60741531). Next: cm-plus2 on 1 Jan as the baseline without the three ports.

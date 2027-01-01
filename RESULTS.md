@@ -479,3 +479,5 @@ cm-plus5 test run (2026-12-30): **passed.** Model ready at 734 s (slower than th
 Second read of cm-plus (60689108): **0.169**. cm-plus reads 0.202 and 0.169 (mean 0.186) against cycle-memory's 0.200 and 0.183 (mean 0.192). The two are level within noise; the three cm-plus patches show no measurable gain on the public board. Best single read stays 0.202.
 
 2026-12-31: cm-plus5 submitted (60741531). Next: cm-plus2 on 1 Jan as the baseline without the three ports.
+
+2027-01-01: cm-plus5 scored **0.186**, inside the range of cycle-memory (0.200, 0.183) and cm-plus (0.202, 0.169); one read shows no gain from the three ports. cm-plus2 (same base, no ports) submitted (60791140) for comparison.

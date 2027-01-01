@@ -481,3 +481,5 @@ Second read of cm-plus (60689108): **0.169**. cm-plus reads 0.202 and 0.169 (mea
 2026-12-31: cm-plus5 submitted (60741531). Next: cm-plus2 on 1 Jan as the baseline without the three ports.
 
 2027-01-01: cm-plus5 scored **0.186**, inside the range of cycle-memory (0.200, 0.183) and cm-plus (0.202, 0.169); one read shows no gain from the three ports. cm-plus2 (same base, no ports) submitted (60791140) for comparison.
+
+cm-plus2 (60791140) scored **0.140**, the lowest of the cycle-memory family. Same newer cycle-memory base, one read each: cm-plus5 (with the three ports) 0.186 against cm-plus2 (without) 0.140. The gap (0.046) is larger than the usual swing between reads of the same code (about 0.03), so the ports may help on the newer base, or the newer base may be weaker than the older one (cm-plus, 0.202/0.169) and the ports only recover it. Each needs a second read to tell.

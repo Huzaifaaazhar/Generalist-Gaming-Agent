@@ -483,3 +483,7 @@ Second read of cm-plus (60689108): **0.169**. cm-plus reads 0.202 and 0.169 (mea
 2027-01-01: cm-plus5 scored **0.186**, inside the range of cycle-memory (0.200, 0.183) and cm-plus (0.202, 0.169); one read shows no gain from the three ports. cm-plus2 (same base, no ports) submitted (60791140) for comparison.
 
 cm-plus2 (60791140) scored **0.140**, the lowest of the cycle-memory family. Same newer cycle-memory base, one read each: cm-plus5 (with the three ports) 0.186 against cm-plus2 (without) 0.140. The gap (0.046) is larger than the usual swing between reads of the same code (about 0.03), so the ports may help on the newer base, or the newer base may be weaker than the older one (cm-plus, 0.202/0.169) and the ports only recover it. Each needs a second read to tell.
+
+## cm-full (2027-01-01)
+
+Where the most-voted public notebooks stand in our solver-free tests: ozertuu 0.429 (0.137, 0.163), goodpjw2008 (0.155), dennis6886 (0.168), lightningv08 (0.168), piloli (0.181), kalidenaiarys cycle-memory (0.200, 0.183); dosjannazirbayev's v34 features (via flexonafft and alexchilton) in cm-plus5 0.186 against cm-plus2 0.140 on the newer cycle-memory. So the strongest untried combination is the **older** cycle-memory (the base of 0.200/0.183 and cm-plus 0.202/0.169) plus every cm-plus5 patch: `kaggle/variants/build.py cm-full`. One anchor differs (the older reply parser lists fewer fields), so REFLECT is added to that shorter list. All 22 patches apply; earlier variants rebuild unchanged.

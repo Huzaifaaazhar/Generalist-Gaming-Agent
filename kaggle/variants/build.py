@@ -47,6 +47,10 @@ VARIANTS = {
                  "cm-plus4 plus failure notes from the same v34 agent: after a run ends the coach writes REFLECT "
                  "(cause and one change for the retry); the last 3 per game go back to the coach and the actor",
                  "pub4"),
+    "cm-full": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                "the older cycle-memory version (pulled 2026-12-23; the base of cycle-memory 0.200/0.183 and cm-plus "
+                "0.202/0.169) with every cm-plus5 patch: the three cm-plus fixes, score stagnation, adaptive coach "
+                "thinking and REFLECT failure notes"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -79,6 +83,11 @@ import adaptive_think  # noqa: E402
 PATCHES["cm-plus4"] = PATCHES["cm-plus3"] + adaptive_think.PATCHES
 import reflection  # noqa: E402
 PATCHES["cm-plus5"] = PATCHES["cm-plus4"] + reflection.PATCHES
+# The older cycle-memory parses fewer reply fields, so REFLECT joins that shorter list.
+PATCHES["cm-full"] = [
+    (r"(SCREEN|SCORE|LEARNED|PLAN|MODE|ACT)\*{0,2}\s*:", r"(SCREEN|SCORE|LEARNED|REFLECT|PLAN|MODE|ACT)\*{0,2}\s*:")
+    if old == "(SCREEN|SCORE|LEARNED|PLAN|MODE|ACT|METRIC|RESULT|TACTIC)" else (old, new)
+    for old, new in PATCHES["cm-plus5"]]
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''

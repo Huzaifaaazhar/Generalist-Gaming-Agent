@@ -506,3 +506,5 @@ All 26 public notebooks we downloaded carry the same solver code (Tong Hui Kang'
 - `kaggle/solver_eval/`: 4 games × 2 runs × 10 minutes on the RTX machine (this container renders three of the games at 0.2–0.5x speed).
 
 Local 1-minute check (readers work): Off Line 344 (reference 781), Asteroid Capitalist $710 (reference $5,760), Blarglike 24 (reference 902), Cavebots read from its log.
+
+cm-full-s test run (2027-01-02): **passed.** Model ready at 404 s; the smoke game (Off Line) was routed to `solvers.off_line` (299 actions, mostly timed key programs), no tracebacks or step failures. Submits at the next daily reset.

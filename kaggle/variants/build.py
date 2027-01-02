@@ -51,6 +51,9 @@ VARIANTS = {
                 "the older cycle-memory version (pulled 2026-12-23; the base of cycle-memory 0.200/0.183 and cm-plus "
                 "0.202/0.169) with every cm-plus5 patch: the three cm-plus fixes, score stagnation, adaptive coach "
                 "thinking and REFLECT failure notes"),
+    "cm-full-s": ("kalidenaiarys/gga-visual-cycle-memory-qwen3-8-flash-next",
+                  "cm-full for every new game, and Tong Hui Kang's public scripted solvers (GGA Public Solver, "
+                  "Apache 2.0) for the 4 released games"),
 }
 
 # Extra patches per variant: (old, new) replaced exactly once in the joined code.
@@ -84,10 +87,12 @@ PATCHES["cm-plus4"] = PATCHES["cm-plus3"] + adaptive_think.PATCHES
 import reflection  # noqa: E402
 PATCHES["cm-plus5"] = PATCHES["cm-plus4"] + reflection.PATCHES
 # The older cycle-memory parses fewer reply fields, so REFLECT joins that shorter list.
+KEEP_SOLVERS = {"cm-full-s"}   # variants that play the 4 released games with their public scripted solvers
 PATCHES["cm-full"] = [
     (r"(SCREEN|SCORE|LEARNED|PLAN|MODE|ACT)\*{0,2}\s*:", r"(SCREEN|SCORE|LEARNED|REFLECT|PLAN|MODE|ACT)\*{0,2}\s*:")
     if old == "(SCREEN|SCORE|LEARNED|PLAN|MODE|ACT|METRIC|RESULT|TACTIC)" else (old, new)
     for old, new in PATCHES["cm-plus5"]]
+PATCHES["cm-full-s"] = PATCHES["cm-full"]
 SOLVER_FILE = re.compile(r"%%writefile /kaggle/working/solvers/(asteroid_capitalist|blarglike|cavebots|off_line)\.py")
 
 SMOKE = '''
@@ -103,7 +108,7 @@ if not RERUN:
         _kinds[_act.tool] += 1
         _game.handle_tool(_act.tool, _act.params)
     _game.stop()
-    print('smoke route', type(_agent.solver).__name__, 'actions', dict(_kinds), flush=True)
+    print('smoke route', type(_agent.solver).__module__, type(_agent.solver).__name__, 'actions', dict(_kinds), flush=True)
 '''
 
 
@@ -134,11 +139,13 @@ one game as a check.
         first = s.split("\n", 1)[0]
         if SOLVER_FILE.match(first):
             done["dropped"] += 1
-            continue
+            if variant not in KEEP_SOLVERS:
+                continue
         if first.startswith("%%writefile /kaggle/working/solvers/dispatch.py"):
             old = '    game_id = obs.info.get("game_id")'
             assert s.count(old) == 1, variant
-            s = s.replace(old, "    return None  # every game goes to the general agent (no game-specific solvers)\n" + old)
+            if variant not in KEEP_SOLVERS:
+                s = s.replace(old, "    return None  # every game goes to the general agent (no game-specific solvers)\n" + old)
             done["router"] += 1
         if "for key in ('title', 'genre'):" in s:
             s = s.replace("for key in ('title', 'genre'):", "for key in ():   # title and genre are not used")
@@ -158,7 +165,8 @@ one game as a check.
     assert done["router"] == 1 and done["title"] >= 1 and done["commit"] >= 1 and done["smoke"] == 1 \
         and done["dropped"] == 4 and done.get("patches", 0) == len(PATCHES.get(variant, [])), (variant, done)
     body = json.dumps(dict(src, cells=out), indent=1)
-    assert not re.search(r'"(asteroid_capitalist|blarglike|cavebots)"\s*:', body), variant
+    if variant not in KEEP_SOLVERS:
+        assert not re.search(r'"(asteroid_capitalist|blarglike|cavebots)"\s*:', body), variant
     d = Path(__file__).parent / variant
     d.mkdir(exist_ok=True)
     name = f"gga-var-{variant}"

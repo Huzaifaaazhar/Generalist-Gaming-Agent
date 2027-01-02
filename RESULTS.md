@@ -493,3 +493,7 @@ cm-full test run v1 (2027-01-01): **inconclusive**, like cm-plus4: only 8 of 38 
 cm-full test run v2 (2027-01-01): **passed.** Weights loaded in 2:34 (model ready at 316 s), smoke game played through the general agent (159 actions), 2 coach calls, one on the adaptive fast path, no tracebacks or step failures. Both coach calls used the fallback reply path (the thinking reply did not arrive in the required format and was re-asked), as some earlier runs also did; not specific to these patches.
 
 2027-01-02: cm-full (kernel version 2) submitted.
+
+## cm-full-s: solvers for the 4 released games (2027-01-02)
+
+The user clarified the goal: excellent play on the released games as well as a general agent for new ones. Rule 1 of the original brief (never key behaviour on the sample games' game_id, title or genre) is lifted for this. `kaggle/variants/build.py cm-full-s` = cm-full for every other game, and Tong Hui Kang's public scripted solvers (Apache 2.0, as bundled in the top notebooks) for Asteroid Capitalist, Blarglike, Cavebots and Off Line, routed by game_id or by the start of the game's description. There are 4 released games (data/games.json). Expected effect: the public board's 16 games include these 4, and solvers alone score about 0.196 on it, so the public score should rise by roughly 0.15–0.2. The private board (the final ranking) contains none of them, so it is unaffected.

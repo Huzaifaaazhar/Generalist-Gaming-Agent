@@ -497,3 +497,12 @@ cm-full test run v2 (2027-01-01): **passed.** Weights loaded in 2:34 (model read
 ## cm-full-s: solvers for the 4 released games (2027-01-02)
 
 The user clarified the goal: excellent play on the released games as well as a general agent for new ones. Rule 1 of the original brief (never key behaviour on the sample games' game_id, title or genre) is lifted for this. `kaggle/variants/build.py cm-full-s` = cm-full for every other game, and Tong Hui Kang's public scripted solvers (Apache 2.0, as bundled in the top notebooks) for Asteroid Capitalist, Blarglike, Cavebots and Off Line, routed by game_id or by the start of the game's description. There are 4 released games (data/games.json). Expected effect: the public board's 16 games include these 4, and solvers alone score about 0.196 on it, so the public score should rise by roughly 0.15–0.2. The private board (the final ranking) contains none of them, so it is unaffected.
+
+## Improving the released-game solvers (2027-01-02)
+
+All 26 public notebooks we downloaded carry the same solver code (Tong Hui Kang's; three copies differ only in stripped comments), so there is no better public version to copy. To improve it we first need per-game numbers:
+- `agents/solvers/` holds the solvers, `agents/solver_agent.py` runs them as a standalone agent.
+- New score reader for Blarglike (floor × nutrients, from the game's `global.gmlplayer_floor` and `global.gmlplayer_nutrients`) in `suite/overlay/readers_init.py`. Cavebots is compiled WebAssembly, so its survival per battle is read from the solver's own log (battle start to the results screen, or the episode's end).
+- `kaggle/solver_eval/`: 4 games × 2 runs × 10 minutes on the RTX machine (this container renders three of the games at 0.2–0.5x speed).
+
+Local 1-minute check (readers work): Off Line 344 (reference 781), Asteroid Capitalist $710 (reference $5,760), Blarglike 24 (reference 902), Cavebots read from its log.

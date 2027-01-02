@@ -28,3 +28,11 @@ READERS["asteroid_capitalist"] = Reader(
                 sha256="9e2953a511d63e12c5d0171b58750d8dce6f6f8660d184d558fbcfb80057fefb",
                 replace=(("x.score+=t,o.text=", "x.score+=t,globalThis.__ggaDollars=x.score,o.text="),),
                 append=reader_js("return {state:'playing', value: Number(globalThis.__ggaDollars)||0};")),))
+READERS["blarglike"] = Reader(
+    game="blarglike", note="our reader: floor number x nutrients gathered (the game's global.gmlplayer_floor, _nutrients)",
+    hooks=(Hook(path="Adventure/blarglike/web_build/html5game/Blarglike.js",
+                sha256="99b7a2a6ed3fca7d63fd2b5b0fc235f1ffc8fa9362e118f80bc230706bd15a17",
+                append=reader_js("var g = (typeof global !== 'undefined') ? global : null;"
+                                 " var f = g ? Number(g.gmlplayer_floor) : NaN, n = g ? Number(g.gmlplayer_nutrients) : NaN;"
+                                 " if (!isFinite(f) || !isFinite(n)) return {state:'loading'};"
+                                 " return {state:'playing', value: f * n};")),))

@@ -491,3 +491,5 @@ Where the most-voted public notebooks stand in our solver-free tests: ozertuu 0.
 cm-full test run v1 (2027-01-01): **inconclusive**, like cm-plus4: only 8 of 38 weight files had loaded after 11:45, so the model was not ready at the 811 s deadline and the smoke game was played without it (0 coach calls). Model load times across identical setups so far: 3:22, 5:33, 7:16, 9:24 for all 38 files, and twice not done by the deadline. All notebooks pre-read the weights the same way (8 threads), so this is the machine's input disk, the same for every variant; in a competition run a late model leaves the early games to the fallback player, which is likely part of the score noise. Rerun as kernel version 2.
 
 cm-full test run v2 (2027-01-01): **passed.** Weights loaded in 2:34 (model ready at 316 s), smoke game played through the general agent (159 actions), 2 coach calls, one on the adaptive fast path, no tracebacks or step failures. Both coach calls used the fallback reply path (the thinking reply did not arrive in the required format and was re-asked), as some earlier runs also did; not specific to these patches.
+
+2027-01-02: cm-full (kernel version 2) submitted.

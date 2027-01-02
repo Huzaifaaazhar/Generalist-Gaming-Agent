@@ -1,0 +1,116 @@
+{
+ "agent": "solvers_smoke",
+ "agent_path": "/home/user/Generalist-Gaming-Agent/agents/solver_agent.py",
+ "suite": "sample",
+ "minutes": 1.0,
+ "seeds": 1,
+ "mean_score": 0.19641734280032297,
+ "results": [
+  {
+   "game": "asteroid_capitalist",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 272.4,
+   "status": "ok",
+   "score": 0.1232638888888889,
+   "raw_best": 710,
+   "steps": 196,
+   "speed": 0.216,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.08,
+   "latency_p90_s": 0.104,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 0.0,
+   "tools": {
+    "click": 1,
+    "sequence": 192,
+    "skip": 3
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "blarglike",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 272.0,
+   "status": "ok",
+   "score": 0.025527192008879023,
+   "raw_best": 24,
+   "steps": 140,
+   "speed": 0.159,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.059,
+   "latency_p90_s": 0.108,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "press_key": 3,
+    "sequence": 46,
+    "skip": 91
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "cavebots",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 272.2,
+   "status": "ok",
+   "score": null,
+   "raw_best": null,
+   "steps": 161,
+   "speed": 0.175,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.044,
+   "latency_p90_s": 0.062,
+   "lag_frames_median": 4.0,
+   "frozen_longest_s": 0.4,
+   "tools": {
+    "sequence": 25,
+    "skip": 136
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  },
+  {
+   "game": "off_line",
+   "seed": 0,
+   "rc": 0,
+   "wall_s": 89.2,
+   "status": "ok",
+   "score": 0.44046094750320103,
+   "raw_best": 344,
+   "steps": 293,
+   "speed": 0.983,
+   "refused": 0,
+   "notices": 0,
+   "latency_median_s": 0.048,
+   "latency_p90_s": 0.06,
+   "lag_frames_median": 4,
+   "frozen_longest_s": 0.2,
+   "tools": {
+    "press_key": 2,
+    "sequence": 291
+   },
+   "read_score_max": null,
+   "modes": {
+    "plan": 0,
+    "fast": 0
+   }
+  }
+ ]
+}

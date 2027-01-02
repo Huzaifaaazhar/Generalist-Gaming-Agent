@@ -508,3 +508,14 @@ All 26 public notebooks we downloaded carry the same solver code (Tong Hui Kang'
 Local 1-minute check (readers work): Off Line 344 (reference 781), Asteroid Capitalist $710 (reference $5,760), Blarglike 24 (reference 902), Cavebots read from its log.
 
 cm-full-s test run (2027-01-02): **passed.** Model ready at 404 s; the smoke game (Off Line) was routed to `solvers.off_line` (299 actions, mostly timed key programs), no tracebacks or step failures. Submits at the next daily reset.
+
+Solver evaluation (Kaggle RTX machine, 2 runs × 10 min per game, our readers):
+
+| Game | Raw, run 1 / run 2 | Reference | Normalized |
+| --- | --- | --- | --- |
+| Asteroid Capitalist | $7,470 / $7,540 | $5,760 | 1.000 / 1.000 |
+| Blarglike | 8,932 / 8,932 | 902 | 1.000 / 1.000 |
+| Cavebots | 599 s / 599 s survived | 600 s | 0.999 / 0.999 |
+| Off Line | 1,552 / 771 | 781 | 1.000 / 0.987 |
+
+Mean 0.998. The public solvers are at the cap on all 4 games in this measurement; the only shortfall is one Off Line run at 0.987. So there is essentially nothing to gain on these games (at most about 0.001 on the public board), and work on solvers stops here. Caveat: these are our readers, not the organizers' (withheld); they follow the published metric definitions and references. The identical Blarglike reading on both runs suggests the game's map sequence does not depend on our seed.
